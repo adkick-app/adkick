@@ -233,6 +233,9 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.43: prywatność – opis danych wpłacających zostaje, a na stronie i w paczce nie ma żadnego adresu e-mail autora
   check(/id="dane"/.test(strona) && /niczego nie odblokowuje/.test(strona) && !/[\w.+-]+@(gmail|outlook|hotmail|wp|o2|onet|interia)\.[a-z]+/i.test(strona + pop + rd("popup.html") + rd("licencje.html")), "strona AdKick: brak opisu danych wpłacających albo widoczny prywatny e-mail (wersja 3.43)");
   check(/wspOd < 3 \* 864e5/.test(pop) && /Date\.now\(\) < cisza/.test(pop) && /wspCisza\(7\)/.test(pop) && /wspCisza\(30\)/.test(pop) && /<header>[^\n]*id="wspLink"[^\n]*<\/header>\r?\n  <div id="wsp" hidden>/.test(rd("popup.html")) && /id="wspX"/.test(rd("popup.html")) && /id="wsp" hidden/.test(rd("popup.html")) && /wspOd: Date\.now\(\)/.test(rd("background.js")), "okienko: prośba o wpłatę za wcześnie albo nie do zamknięcia (wersja 3.39)");
+  // 3.43: pierwsza instalacja z GitHub Releases (licznik pobrań) – tylko z sumą kontrolną i z zapasem ze strony; aktualizacje bez zmian
+  const ins = fs.readFileSync(new URL("../install/zainstaluj.ps1", import.meta.url), "utf8"), akt = fs.readFileSync(new URL("../install/aktualizuj.ps1", import.meta.url), "utf8");
+  check(/-eq '__SHA_AKT__'/.test(ins) && /if \(-not \$mam\) \{ Invoke-WebRequest "\$Base\/aktualizuj\.ps1"/.test(ins) && !/releases\//.test(akt) && /__REPO__\/releases\/latest\/download\/adkick-firefox\.xpi/.test(strona), "instalator: pobieranie z GitHub Releases bez sumy kontrolnej albo bez zapasu (wersja 3.43)");
   // 3.9: ręczne ukrywanie elementów
   check(/adkPicker/.test(rd("picker.js")) && /__adkUserCss/.test(rd("cosmetic.js")) && /picker\.js/.test(rd("popup.js")), "brak ręcznego ukrywania elementów (wersja 3.9)");
   // 3.40: strona otwarta razem z przeglądarką albo podczas przeładowania wtyczki zostawała bez ochrony („na wp.pl znowu reklamy na cały ekran”)

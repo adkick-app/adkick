@@ -36,7 +36,18 @@ Write-Host 'AdKick - instalacja' -ForegroundColor Yellow
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 Set-Content -Path (Join-Path $Dir 'adres.txt') -Value $Base -Encoding ASCII
 if ($Folder) { [IO.File]::WriteAllText((Join-Path $Dir 'folder.txt'), $Folder) } elseif (Test-Path (Join-Path $Dir 'folder.txt')) { Remove-Item (Join-Path $Dir 'folder.txt') }
-Invoke-WebRequest "$Base/aktualizuj.ps1" -OutFile (Join-Path $Dir 'aktualizuj.ps1') -UseBasicParsing
+# Pierwsza instalacja na tym komputerze bierze ten plik z GitHub Releases (GitHub zlicza tam sama liczbe pobran).
+# Brak pliku albo inna suma kontrolna niz oczekiwana = kopia ze strony projektu.
+$upd = Join-Path $Dir 'aktualizuj.ps1'
+$mam = $false
+if (-not (Test-Path $upd)) {
+  try {
+    Invoke-WebRequest '__REPO__/releases/latest/download/aktualizuj.ps1' -OutFile "$upd.nowy" -UseBasicParsing -TimeoutSec 60
+    if ((Get-FileHash "$upd.nowy" -Algorithm SHA256).Hash -eq '__SHA_AKT__') { Move-Item "$upd.nowy" $upd -Force; $mam = $true }
+  } catch {}
+  Remove-Item "$upd.nowy" -Force -ErrorAction SilentlyContinue
+}
+if (-not $mam) { Invoke-WebRequest "$Base/aktualizuj.ps1" -OutFile $upd -UseBasicParsing }
 
 $Again = Test-Path (Join-Path $Ext 'manifest.json')
 Write-Host 'Pobieram najnowsza wersje...'

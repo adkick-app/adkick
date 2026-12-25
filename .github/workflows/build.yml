@@ -269,8 +269,12 @@ jobs:
           else curl -fsSL "$PAGES/adkick-firefox-niepodpisany.zip" -o site/adkick-firefox-niepodpisany.zip || true; fi
           SHA=$(sha256sum site/adkick-chrome.zip | cut -d' ' -f1)
           node -e "require('fs').writeFileSync('site/latest.json', JSON.stringify({version:'$VER', stamp:'$STAMP', chrome:'adkick-chrome.zip', sha256:'$SHA', built:new Date().toISOString()}, null, 1))"
-          for f in install/*.ps1; do sed "s|__PAGES__|$PAGES|g" "$f" > "site/$(basename "$f")"; done
-          sed "s|__PAGES__|$PAGES|g; s|__VERSION__|$VER|g" site-src/index.html > site/index.html
+          REPO="https://github.com/$GITHUB_REPOSITORY"
+          cp install/aktualizuj.ps1 site/aktualizuj.ps1
+          SHA_AKT=$(sha256sum site/aktualizuj.ps1 | cut -d' ' -f1)
+          for f in zainstaluj odinstaluj; do sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__SHA_AKT__|$SHA_AKT|g" "install/$f.ps1" > "site/$f.ps1"; done
+          sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__VERSION__|$VER|g" site-src/index.html > site/index.html
+          if grep -nE '__[A-Z_]+__' site/*.ps1 site/index.html; then echo "niepodmieniony znacznik"; exit 1; fi
           cp site-src/logo.svg site/ && cp -r extension/icons site/icons
           cp dist/chrome/update-check.json site/status.json
           cp build/kwarantanna.json site/kwarantanna.json
@@ -314,3 +318,46 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  # GitHub Releases: pliki do pierwszej instalacji, żeby było widać liczbę pobrań (aktualizacje idą dalej ze strony).
+  # Nowe wydanie: przy nowej wersji AdKick, zmianie aktualizatora albo raz na tydzień. Starych nie kasować – licznik jest sumą.
+  # Prawo zapisu ma tylko to zadanie; nie pobiera repozytorium i nie uruchamia żadnego jego kodu.
+  wydanie:
+    name: Pliki do pobrania (Releases)
+    needs: deploy
+    if: "!cancelled() && needs.deploy.result == 'success' && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: { contents: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: github-pages }
+      - name: Nowe wydanie, jeśli potrzebne
+        run: |
+          set -euo pipefail
+          mkdir s && tar xf artifact.tar -C s && cd s
+          VER=$(jq -r .version latest.json)
+          [[ "$VER" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo "zła wersja"; exit 1; }
+          FF=$(jq -r '.addons[].updates[0].version' firefox/updates.json)
+          if [ "$FF" != "$VER" ]; then echo "Firefox bez nowego podpisu – wydanie poczeka"; exit 0; fi
+          POWOD=""
+          if OST=$(gh api "repos/$GH_REPO/releases/latest" 2>/dev/null); then
+            TAG=$(jq -r .tag_name <<<"$OST"); WIEK=$(( ($(date +%s) - $(date -d "$(jq -r .published_at <<<"$OST")" +%s)) / 86400 ))
+            SUMA=$(jq -r '.assets[]|select(.name=="aktualizuj.ps1").digest' <<<"$OST")
+            [ "${TAG%.*.*}" = "v${VER%.*.*}" ] || POWOD="nowa wersja"
+            [ "$SUMA" = "sha256:$(sha256sum aktualizuj.ps1 | cut -d' ' -f1)" ] || POWOD="zmieniony aktualizator"
+            [ "$WIEK" -lt 7 ] || POWOD="minął tydzień"
+          else POWOD="pierwsze wydanie"; fi
+          if [ -z "$POWOD" ]; then echo "wydanie $TAG wystarcza"; exit 0; fi
+          echo "wydanie v$VER: $POWOD"
+          ID=$(gh api "repos/$GH_REPO/releases" -f tag_name="v$VER" -f target_commitish="$GITHUB_SHA" -f name="AdKick $VER" -F draft=true \
+            -f body="Instalacja i opis: ${PAGES}/ – po instalacji AdKick aktualizuje się sam (Windows i Firefox)." --jq .id)
+          wyslij() { gh api --method POST -H "Content-Type: $2" "https://uploads.github.com/repos/$GH_REPO/releases/$ID/assets?name=$1" --input "$1" --jq '.name+" "+.content_type'; }
+          wyslij adkick-chrome.zip application/zip
+          wyslij adkick-firefox.xpi application/x-xpinstall
+          wyslij aktualizuj.ps1 application/octet-stream
+          gh api --method PATCH "repos/$GH_REPO/releases/$ID" -F draft=false -f make_latest=true --jq .html_url
