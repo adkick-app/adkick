@@ -1,0 +1,260 @@
+{
+  "manifest_version": 3,
+  "name": "AdKick",
+  "version": "3.43.0",
+  "description": "Blokuje reklamy i elementy śledzące na stronach internetowych oraz przyspiesza ich wczytywanie.",
+  "permissions": [
+    "declarativeNetRequest",
+    "scripting",
+    "storage",
+    "activeTab",
+    "alarms",
+    "idle"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://www.youtube-nocookie.com/embed/*",
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "quality.js",
+        "sound.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "*://m.youtube.com/*"
+      ],
+      "js": [
+        "mobile.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://www.youtube.com/*"
+      ],
+      "js": [
+        "yt-rules.js",
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://www.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles.css",
+        "yt-static.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "guard.js",
+        "cosmetic.js",
+        "links.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://music.youtube.com/*"
+      ],
+      "css": [
+        "generic-static.css",
+        "extra.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "guard.js", "speed.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "bfcache.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "perms.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "*://*.wp.pl/*",
+        "*://*.money.pl/*",
+        "*://*.o2.pl/*",
+        "*://*.pudelek.pl/*",
+        "*://*.abczdrowie.pl/*",
+        "*://*.parenting.pl/*",
+        "*://*.dobreprogramy.pl/*",
+        "*://*.kafeteria.pl/*",
+        "*://*.fotoblogia.pl/*",
+        "*://*.gadzetomania.pl/*",
+        "*://*.autokult.pl/*",
+        "*://*.polygamia.pl/*",
+        "*://*.jastrzabpost.pl/*",
+        "*://*.komorkomania.pl/*",
+        "*://*.pysznosci.pl/*",
+        "*://*.wawalove.pl/*",
+        "*://*.totalmoney.pl/*"
+      ],
+      "js": [
+        "wpadv.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "*://*.wp.pl/*",
+        "*://*.money.pl/*",
+        "*://*.o2.pl/*",
+        "*://*.pudelek.pl/*",
+        "*://*.abczdrowie.pl/*",
+        "*://*.parenting.pl/*",
+        "*://*.dobreprogramy.pl/*",
+        "*://*.kafeteria.pl/*",
+        "*://*.fotoblogia.pl/*",
+        "*://*.gadzetomania.pl/*",
+        "*://*.autokult.pl/*",
+        "*://*.polygamia.pl/*",
+        "*://*.jastrzabpost.pl/*",
+        "*://*.komorkomania.pl/*",
+        "*://*.pysznosci.pl/*",
+        "*://*.wawalove.pl/*",
+        "*://*.totalmoney.pl/*",
+        "*://*.benchmark.pl/*",
+        "*://*.autocentrum.pl/*"
+      ],
+      "js": [
+        "guard.js", "wpfast.js"
+      ],
+      "css": [
+        "wp.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "compat",
+        "enabled": true,
+        "path": "rulesets/compat.json"
+      },
+      {
+        "id": "easylist",
+        "enabled": true,
+        "path": "rulesets/easylist.json"
+      },
+      {
+        "id": "polish",
+        "enabled": true,
+        "path": "rulesets/polish.json"
+      },
+      {
+        "id": "ubo",
+        "enabled": true,
+        "path": "rulesets/ubo.json"
+      },
+      {
+        "id": "easyprivacy",
+        "enabled": true,
+        "path": "rulesets/easyprivacy.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "war/*", "naprawa.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    },
+    {
+      "resources": [
+        "web_accessible_resources/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "use_dynamic_url": true
+    }
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/16.png",
+      "20": "icons/20.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png"
+    },
+    "default_title": "AdKick",
+    "default_popup": "popup.html"
+  }
+}

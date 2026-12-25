@@ -1,0 +1,58 @@
+# Zgłoszenie do publicznego sklepu Mozilli (Firefox na komputerze i Androidzie). Tylko ręcznie: Actions → Run workflow.
+# Zwykłe wydania (co 6 h, własna strona) robi build.yml – to osobny kanał z osobną numeracją.
+name: Sklep Mozilli
+on:
+  workflow_dispatch:
+    inputs:
+      wyslij: { description: "Wysłać do sklepu (bez tego tylko próba)", type: boolean, default: false }
+permissions:
+  contents: read
+concurrency: { group: sklep, cancel-in-progress: false }
+jobs:
+  sklep:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAGES: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Budowa
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          curl -fsSL "$PAGES/kwarantanna.json" -o build/kwarantanna.json || true
+          printf 'export DATA_BUDOWY=%s SKLEP=1\n' "$(date -u +%Y-%m-%dT%H:%M:00.000Z)" > release.env && . ./release.env
+          cd build && npm ci --no-audit --no-fund --ignore-scripts
+          cp kwarantanna.json /tmp/stan.json 2>/dev/null || echo '{}' > /tmp/stan.json
+          node update.mjs --force | tail -n 2 | cut -c1-200
+          node atak-test.mjs
+          node -e "import('./guards.mjs').then(m=>{const w=m.runGuards('../dist/firefox');console.log('kontrola paczki:',w.length?w:'OK');process.exit(w.length?1:0)})"
+      - name: Paczka źródeł i sprawdzenie, że daje dokładnie tę samą wtyczkę
+        run: |
+          set -e
+          mkdir -p /tmp/zrodla && git archive HEAD | tar x -C /tmp/zrodla
+          rm -rf /tmp/zrodla/build/vendor /tmp/zrodla/.github && cp -r build/vendor /tmp/zrodla/build/ && cp build/lists/*.txt /tmp/zrodla/build/lists/
+          cp /tmp/stan.json /tmp/zrodla/build/kwarantanna.json && cp build/podpis/REVIEWERS.md /tmp/zrodla/REVIEWERS.md
+          sed 's/$/ OFFLINE=1/' release.env > /tmp/zrodla/release.env
+          (cd /tmp/zrodla && zip -qr /tmp/zrodla.zip .)
+          mkdir /tmp/odtworz && cd /tmp/odtworz && unzip -q /tmp/zrodla.zip
+          cd build && npm ci --no-audit --no-fund --ignore-scripts && . ../release.env && node update.mjs --force > /tmp/odtworz.log 2>&1 || { tail -5 /tmp/odtworz.log; exit 1; }
+          diff -r /tmp/odtworz/dist/firefox "$GITHUB_WORKSPACE/dist/firefox" && echo "odtworzona paczka jest identyczna"
+          ls -la /tmp/zrodla.zip
+      - run: cd build/podpis && npm ci --no-audit --no-fund --ignore-scripts && node node_modules/web-ext/bin/web-ext.js lint -s ../../dist/firefox | tail -n 12 && grep -c update_url ../../dist/firefox/manifest.json | grep -qx 0
+      - name: Czy sklep zna licencję
+        run: |
+          L=$(node -p "require('./build/podpis/sklep.json').version.license")
+          case "$L" in GPL-3.0-only|MPL-2.0|MIT) echo "licencja $L";; *) echo "sklep nie zna licencji $L"; exit 1;; esac
+      - name: Zgłoszenie do sklepu
+        if: inputs.wyslij
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          node build/podpis/node_modules/web-ext/bin/web-ext.js sign --channel listed -s dist/firefox -a sklep-out \
+            --amo-metadata build/podpis/sklep.json --upload-source-code /tmp/zrodla.zip --approval-timeout 0 \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"

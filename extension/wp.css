@@ -1,0 +1,47 @@
+/* Portale WP: miejsca na reklamy ukryte od pierwszej klatki (stała budowa strony, klasy reklam są losowe) */
+.wp-fullpage-screening-slot > div,
+.wp-section-placeholder-container > div,
+[class*="wp-sticky-rail-top"] > div:has(> div.h-0),
+[class*="wp-live-sticky-offset-top"] > div:has(> div.h-0),
+[class*="has-[div[class~=closed]]"] > div:has(> div.h-0) { display: none !important; }
+/* reklama natywna w siatce artykułów ("Najlepsze kapsułki… REKLAMA") – WP chowa wtedy zwykły artykuł z tej komórki; pokazujemy go z powrotem */
+.wp-native-regular-teaser { display: none !important; }
+div:has(> .wp-native-regular-teaser) > .wp-teaser-regular { display: flex !important; }
+/* baner przyklejony do dołu ekranu (np. Media Expert) – bez ruszania odtwarzacza wideo */
+#bottom-sticky-container:not(:has(video)) { display: none !important; }
+/* sekcja "ofert" złożona wyłącznie z materiałów sponsorowanych */
+.wp-offers-section:has(.wp-teaser-sponsored-label) { display: none !important; }
+/* okno "Zanim wyjdziesz… / Może jeszcze jeden artykuł?" przy zbliżeniu kursora do krawędzi + jego blokada przewijania */
+.exit-popup, [data-exit-popup] { display: none !important; }
+html:has(.exit-popup-visible), body.wp-scroll-lock:has(.exit-popup-visible) { overflow: auto !important; }
+/* 3.9.1: DOMYŚLNA ODMOWA. Reklamy WP (plansza na cały ekran, baner nad nagłówkiem, tapeta po bokach) mają nazwy klas
+   losowane przy każdym wczytaniu – nie da się ich wymienić z nazwy. Prawdziwe elementy strony mają tu stałe id albo
+   nazwy z myślnikiem (wp-header, header-scroll-observer…). Wszystko inne w tych miejscach jest niewidoczne od pierwszej
+   klatki – bez skryptów i bez czekania na wtyczkę w tle. Sprawdzone na 14 portalach WP: pasują tylko reklamy.
+   Plansza: clip-path zamiast display:none – strona sama odlicza i ją usuwa, a testy blokady widzą normalny rozmiar.
+   [data-adk-ok] nadaje wpfast.js oknom otwartym przez użytkownika (kliknięcie/klawisz). */
+:root:not([data-adk-off]) body > div[class]:not([class=""]):not([id]):not([class*="-"]):not([data-adk-ok]),
+:root:not([data-adk-off]) body > img[class]:not([class=""]):not([class*="-"]):not([data-adk-ok]) { clip-path: inset(50%) !important; pointer-events: none !important; }
+:root:not([data-adk-off]) body > div[class]:not([class=""]):not([id]):not([class*="-"]):has(> div.h-0),
+:root:not([data-adk-off]) .wp-header-panel > div[class]:not([class=""]):not([id]):not([class*="-"]) { display: none !important; }
+html:not([data-adk-off]), :root:not([data-adk-off]) body { background-image: none !important; }
+/* kafle "Mat. promocyjny" między zwykłymi artykułami */
+:root:not([data-adk-off]) a[class*="wp-teaser"]:has(.wp-teaser-sponsored-label) { display: none !important; }
+
+/* Okienko "Zaloguj się przez Google" w rogu (w Firefoksie to zwykła nakładka na stronie; Chrome go tak nie pokazuje).
+   Logowanie Google z menu "Zaloguj" działa dalej. */
+:root:not([data-adk-off]) body > #credential_picker_container { display: none !important; }
+/* Okno "Wyłącz adblocka" (rozpoznaje je wpfast.js po treści) – clip-path, bo strona sprawdza, czy okno istnieje */
+:root:not([data-adk-off]) [data-adk-wall] { clip-path: inset(50%) !important; pointer-events: none !important; }
+/* 3.25: PUSTE miejsca po ukrytych reklamach – kolumny 304 px w artykułach i galeriach, boczne sloty sekcji, pas
+   "scrollboost". W środku jest wtedy tylko slot reklamy, już ukryty (display:none). Chowamy kontener, gdy nie ma w nim
+   ŻADNEJ treści poza ukrytymi elementami (linku, obrazu, filmu, akapitu, nagłówka, listy, przycisku). Kontenery, które
+   doładowują treść przy przewijaniu (np. "Jeszcze więcej tematów"), celowo pominięte.
+   Zmierzone na 37 serwisach WP (140 stron): ok. 450 pustych bloków, w tym ok. 270 pustych kolumn w artykułach. */
+:root:not([data-adk-off]) :is(aside.wp-cockroach-section-rail, .article-top > div[class*="w-[304px]"], .wp-section-aside,
+  .gallery-rail-aside, .gallery-bottom-aside, .gallery-body-grid > aside, .scrollboost-aside, .wp-video-series-aside,
+  .wp-video-bottom-aside, .wp-rail-right, #scrollboost, .wp-glonews-low-grid > aside):not(:has(:is(a[href], img, picture, video, svg, canvas, iframe, p, h1, h2, h3, h4, li, button, input, form, figure, span):not([style*="display: none"] *, [style*="display:none"] *, [hidden] *))) { display: none !important; }
+/* stała rezerwacja wysokości na reklamę (np. facet.wp.pl: biały blok 400 px) – tylko gdy pusta */
+:root:not([data-adk-off]) div[class*="h-[400px]"][class*="bg-[--color-white]"]:not(:has(:is(a[href], img, picture, video, p, h2, h3, span):not([style*="display: none"] *))) { display: none !important; }
+/* totalmoney.pl: blok reklam między artykułami */
+:root:not([data-adk-off]) [class*="_articles__adverts"] { display: none !important; }

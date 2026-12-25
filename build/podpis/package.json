@@ -1,0 +1,6 @@
+{
+  "name": "adkick-podpis",
+  "private": true,
+  "description": "Podpis wersji dla Firefoksa: web-ext w dokladnie tej wersji, sumy w package-lock.json",
+  "dependencies": { "web-ext": "8.10.0" }
+}

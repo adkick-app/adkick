@@ -1,0 +1,316 @@
+# Buduje wtyczkę z najnowszych list filtrów i publikuje ją na GitHub Pages:
+# co 6 godzin, po każdej zmianie w repozytorium i na żądanie (Actions → Run workflow).
+# Budowa → równolegle: testy (testy.yml), szukanie zepsutych stron, podpis Firefoksa → kontrola kompletu testów → publikacja.
+# Gałęzie proba-*: to samo bez podpisu i bez publikacji.
+name: Budowa i publikacja
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+    - cron: "17 5 * * *"
+  push:
+    branches: [main, "proba-*"]
+  workflow_dispatch:
+
+# Tylko odczyt; prawo do publikacji strony ma wyłącznie ostatnie zadanie (deploy), które nie uruchamia żadnego kodu z sieci
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PAGES: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+jobs:
+  build:
+    name: Budowa
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: build/package-lock.json
+      - name: Zależności
+        working-directory: build
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Poprzednia wersja (do kontroli liczby reguł)
+        run: |
+          mkdir -p prev # osobno: budowa zaczyna się od pustego katalogu, stare pliki nigdy nie trafiają do nowej paczki
+          if curl -fsSL "$PAGES/adkick-chrome.zip" -o prev.zip; then unzip -q -o prev.zip -d prev || true; fi
+          rm -f prev.zip
+          curl -fsSL "$PAGES/kwarantanna.json" -o build/kwarantanna.json || echo "brak stanu kwarantanny – nowy kod liczy dni od dziś"
+      - name: Budowa (reguły uBOL, scriptlety uBO, kosmetyka, wersja Firefox)
+        working-directory: build
+        env:
+          FF_UPDATE_URL: ${{ env.PAGES }}/firefox/updates.json
+          GITHUB_TOKEN: ${{ github.token }}
+          PREV_DIR: ${{ github.workspace }}/prev
+        run: |
+          cp kwarantanna.json /tmp/stan.json 2>/dev/null || echo '{}' > /tmp/stan.json
+          printf 'export DATA_BUDOWY=%s FF_UPDATE_URL=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" "$FF_UPDATE_URL" > /tmp/release.env && . /tmp/release.env
+          node update.mjs --force && tail -n 8 update.log && test -s ../dist/chrome/build-stamp.json
+      - name: Źródła dokładnie tego wydania (GPL-3.0 pkt 6) – z użytymi listami, odtwarzają wtyczkę bez sieci
+        run: |
+          mkdir -p /tmp/zrodla && git archive HEAD | tar x -C /tmp/zrodla
+          rm -rf /tmp/zrodla/build/vendor && cp -r build/vendor /tmp/zrodla/build/ && cp build/lists/*.txt /tmp/zrodla/build/lists/
+          cp /tmp/stan.json /tmp/zrodla/build/kwarantanna.json && cp build/podpis/REVIEWERS.md /tmp/zrodla/REVIEWERS.md
+          sed 's/$/ OFFLINE=1/' /tmp/release.env > /tmp/zrodla/release.env
+          (cd /tmp/zrodla && zip -qr "$GITHUB_WORKSPACE/adkick-zrodla.zip" .) && ls -la adkick-zrodla.zip
+          mkdir /tmp/odtworz && cd /tmp/odtworz && unzip -q "$GITHUB_WORKSPACE/adkick-zrodla.zip" && cd build && ln -s "$GITHUB_WORKSPACE/build/node_modules" node_modules
+          . ../release.env && node update.mjs --force > /tmp/odtworz.log 2>&1 || { tail -5 /tmp/odtworz.log; exit 1; }
+          diff -r /tmp/odtworz/dist "$GITHUB_WORKSPACE/dist" && echo "źródła odtwarzają identyczną wtyczkę"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: zrodla, path: adkick-zrodla.zip, retention-days: 3 }
+      - name: Test ataku (zatrute źródła nie mogą przejść) i kontrola gotowej paczki
+        working-directory: build
+        run: |
+          node atak-test.mjs
+          node -e "import('./guards.mjs').then(m=>{const w=[...m.runGuards('../dist/chrome'),...m.runGuards('../dist/firefox')];console.log('kontrola paczki:',w.length?w:'OK');process.exit(w.length?1:0)})"
+      - run: tar cf dist.tar dist build/kwarantanna.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: wtyczka, path: dist.tar, retention-days: 3 }
+
+  testy:
+    name: Testy
+    needs: build
+    uses: ./.github/workflows/testy.yml
+    with: { paczka: wtyczka }
+
+  zepsute:
+    name: Zepsute strony ${{ matrix.czesc }}/4
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { czesc: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: wtyczka }
+      - run: tar xf dist.tar
+      - name: Strony z wtyczką i bez niej (druga próba tylko, gdy sprawdzanie się przerwało)
+        run: |
+          for proba in 1 2; do
+            timeout -k 10 660 node build/ci-test.mjs broken dist/chrome ${{ matrix.czesc }}/4 zepsute-${{ matrix.czesc }}.json && break
+          done
+          test -s zepsute-${{ matrix.czesc }}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "zepsute-${{ matrix.czesc }}", path: "zepsute-*.json", retention-days: 3 }
+
+  naprawa:
+    name: Samonaprawa
+    needs: zepsute
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      zmiana: ${{ steps.n.outputs.zmiana }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: build/package-lock.json
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: "zepsute-*", merge-multiple: true }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: wtyczka }
+      - name: Strony zepsute przez nowe reguły z list (wyłączenie skryptów list na tej domenie)
+        id: n
+        env:
+          FF_UPDATE_URL: ${{ env.PAGES }}/firefox/updates.json
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tar xf dist.tar && rm dist.tar
+          [ "$(ls zepsute-*.json | wc -l)" = 4 ]
+          if grep -q http zepsute-*.json; then (cd build && npm ci --no-audit --no-fund --ignore-scripts); fi
+          node build/auto-heal.mjs "$PWD/dist/chrome" "$PWD/naprawy.json" "$PWD"/zepsute-*.json
+          # "tak" tylko dla usterki potwierdzonej drugim sprawdzeniem (inaczej wtyczka się nie zmieniła)
+          if grep -q http naprawy.json; then echo "zmiana=tak" >> "$GITHUB_OUTPUT"; else echo "zmiana=nie" >> "$GITHUB_OUTPUT"; fi
+          tar cf dist.tar dist build/kwarantanna.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: naprawy, path: naprawy.json, retention-days: 3 }
+      - if: steps.n.outputs.zmiana == 'tak'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: wtyczka-naprawiona, path: dist.tar, retention-days: 3 }
+
+  # naprawiona wtyczka to inne pliki – cały komplet testów od nowa
+  testy-po-naprawie:
+    name: Testy po naprawie
+    needs: naprawa
+    if: needs.naprawa.outputs.zmiana == 'tak'
+    uses: ./.github/workflows/testy.yml
+    with: { paczka: wtyczka-naprawiona }
+
+  podpis:
+    name: Podpis dla Firefoksa
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true # bez podpisu zostaje poprzednia wersja dla Firefoksa
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: wtyczka }
+      - run: tar xf dist.tar && cd build/podpis && npm ci --no-audit --no-fund --ignore-scripts
+      - name: Podpis (gdy ustawione sekrety AMO_JWT_ISSUER / AMO_JWT_SECRET)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: bash build/podpis/podpisz.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: podpis-wtyczka, path: ff-signed, if-no-files-found: ignore, retention-days: 3 }
+
+  podpis-po-naprawie:
+    name: Podpis dla Firefoksa (po samonaprawie)
+    needs: naprawa
+    if: github.ref == 'refs/heads/main' && needs.naprawa.outputs.zmiana == 'tak'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true # bez podpisu zostaje poprzednia wersja dla Firefoksa
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: wtyczka-naprawiona }
+      - run: tar xf dist.tar && cd build/podpis && npm ci --no-audit --no-fund --ignore-scripts
+      - name: Podpis (gdy ustawione sekrety AMO_JWT_ISSUER / AMO_JWT_SECRET)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: bash build/podpis/podpisz.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: podpis-wtyczka-naprawiona, path: ff-signed, if-no-files-found: ignore, retention-days: 3 }
+
+  porownanie:
+    name: Porównanie z uBlock Origin Lite (raz dziennie i na żądanie)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '17 5 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: wtyczka }
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tar xf dist.tar
+          URL=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).assets.find(a=>/chromium\.zip$/.test(a.name)).browser_download_url))")
+          curl -fsSL "$URL" -o /tmp/ubol.zip && mkdir -p /tmp/ubol && unzip -q /tmp/ubol.zip -d /tmp/ubol
+          node build/ci-test.mjs compare dist/chrome /tmp/ubol build/test-sites.txt test-report.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: porownanie, path: test-report.json, retention-days: 3 }
+
+  strona:
+    name: Kontrola kompletu testów i strona
+    needs: [build, testy, naprawa, testy-po-naprawie, podpis, podpis-po-naprawie, porownanie]
+    # wszystkie testy Chrome muszą być zielone; po samonaprawie także te powtórzone
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.testy.result == 'success' && needs.naprawa.result == 'success'
+      && (needs.naprawa.outputs.zmiana != 'tak' || needs.testy-po-naprawie.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PACZKA: ${{ needs.naprawa.outputs.zmiana == 'tak' && 'wtyczka-naprawiona' || 'wtyczka' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: "${{ env.PACZKA }}" }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: "log-${{ env.PACZKA }}-*", path: logi, merge-multiple: true }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: naprawy }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with: { name: "podpis-${{ env.PACZKA }}", path: ff-signed }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: zrodla }
+      - if: needs.porownanie.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: porownanie }
+      - name: Czy żaden test nie wypadł – Chrome (brak = bez publikacji)
+        run: tar xf dist.tar && node build/ci-wyniki.mjs logi chrome
+      - name: Czy żaden test nie wypadł – Firefox (brak = zostaje poprzednia wersja dla Firefoksa)
+        run: if node build/ci-wyniki.mjs logi firefox; then echo "FF_OK=tak" >> "$GITHUB_ENV"; else echo "FF_OK=nie" >> "$GITHUB_ENV"; fi
+      - name: Strona z plikami
+        run: |
+          set -e
+          mkdir -p site/firefox
+          VER=$(node -p "require('./dist/chrome/manifest.json').version")
+          STAMP=$(node -p "require('./dist/chrome/build-stamp.json').version")
+          (cd dist/chrome && zip -qr -X ../../site/adkick-chrome.zip . -x "_metadata/*")
+          if [ "$FF_OK" = "tak" ]; then (cd dist/firefox && zip -qr -X ../../site/adkick-firefox-niepodpisany.zip . -x "_metadata/*");
+          else curl -fsSL "$PAGES/adkick-firefox-niepodpisany.zip" -o site/adkick-firefox-niepodpisany.zip || true; fi
+          SHA=$(sha256sum site/adkick-chrome.zip | cut -d' ' -f1)
+          node -e "require('fs').writeFileSync('site/latest.json', JSON.stringify({version:'$VER', stamp:'$STAMP', chrome:'adkick-chrome.zip', sha256:'$SHA', built:new Date().toISOString()}, null, 1))"
+          for f in install/*.ps1; do sed "s|__PAGES__|$PAGES|g" "$f" > "site/$(basename "$f")"; done
+          sed "s|__PAGES__|$PAGES|g; s|__VERSION__|$VER|g" site-src/index.html > site/index.html
+          cp site-src/logo.svg site/ && cp -r extension/icons site/icons
+          cp dist/chrome/update-check.json site/status.json
+          cp build/kwarantanna.json site/kwarantanna.json
+          cp adkick-zrodla.zip site/ # po samonaprawie dodatkowe wyjątki są w naprawy.json obok
+          XPI=""; if [ "$FF_OK" = "tak" ]; then XPI=$(ls ff-signed/*.xpi 2>/dev/null | head -n1 || true); fi
+          if [ -n "$XPI" ]; then
+            # podpisana wersja musi być dokładnie tą, która przeszła testy
+            [ "$(unzip -p "$XPI" manifest.json | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")" = "$VER" ]
+            cp "$XPI" "site/firefox/adkick-$VER.xpi"
+            cp "$XPI" site/adkick-firefox.xpi
+            node -e "require('fs').writeFileSync('site/firefox/updates.json', JSON.stringify({addons:{'czysty-odtwarzacz@github':{updates:[{version:'$VER', update_link:'$PAGES/firefox/adkick-$VER.xpi'}]}}}, null, 1))"
+          elif curl -fsSL "$PAGES/firefox/updates.json" -o site/firefox/updates.json; then
+            # bez nowego podpisu: zostaw poprzednią podpisaną wersję Firefoksa
+            OLD=$(node -p "require('./site/firefox/updates.json').addons['czysty-odtwarzacz@github'].updates[0].version")
+            curl -fsSL "$PAGES/firefox/adkick-$OLD.xpi" -o "site/firefox/adkick-$OLD.xpi" || true
+            curl -fsSL "$PAGES/adkick-firefox.xpi" -o site/adkick-firefox.xpi || true
+          fi
+          # wyniki testów: nowe (gdy porównanie było w tym przebiegu) albo poprzednie z GitHub Pages
+          if [ -f test-report.json ]; then cp test-report.json site/test-report.json; else curl -fsSL "$PAGES/test-report.json" -o site/test-report.json || true; fi
+          if [ -s site/test-report.json ]; then node build/report-html.mjs site/test-report.json site/testy.html || true; fi
+          if [ -f naprawy.json ]; then cp naprawy.json site/naprawy.json; fi
+          touch site/.nojekyll
+          ls -la site
+
+      # to samo co actions/upload-pages-artifact, ale bez akcji, która w środku używa innej, nieprzypiętej do sumy
+      - if: github.ref == 'refs/heads/main'
+        run: tar --dereference --hard-dereference --directory site -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: github-pages, path: "${{ runner.temp }}/artifact.tar", retention-days: 1, if-no-files-found: error }
+
+  deploy:
+    name: Publikacja
+    needs: strona
+    if: "!cancelled() && needs.strona.result == 'success' && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

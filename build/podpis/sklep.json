@@ -1,0 +1,34 @@
+{
+ "categories": [
+  "privacy-security"
+ ],
+ "default_locale": "pl",
+ "name": {
+  "pl": "AdKick",
+  "en-US": "AdKick"
+ },
+ "summary": {
+  "pl": "Blokuje reklamy i elementy śledzące, ukrywa uciążliwe okienka i przyspiesza strony. Bez zbierania danych, otwarty kod.",
+  "en-US": "Blocks ads and trackers, hides annoying pop-ups and speeds up websites. No data collection, open source."
+ },
+ "description": {
+  "pl": "AdKick blokuje reklamy i elementy śledzące na stronach internetowych. Działa na komputerze i w Firefoksie na Androida.\n\nCo robi:\n- blokuje reklamy i śledzenie na podstawie publicznych list filtrów oraz własnych reguł dla polskich stron,\n- ukrywa część okienek z prośbami o zgody i powiadomienia,\n- w odtwarzaczach filmów ustawia wysoką jakość, dźwięk i pełną głośność (możesz to zmienić lub wyłączyć),\n- zwalnia z pamięci dawno nieużywane karty (czas do ustawienia, można wyłączyć),\n- pokazuje licznik blokad i pozwala wyłączyć działanie na wybranej stronie lub ręcznie ukryć element.\n\nPrywatność: wtyczka nie zbiera i nie wysyła żadnych danych. Listy filtrów są częścią paczki.\n\nOtwarty kod na licencji GPL-3.0. Projekt niezależny, niepowiązany z właścicielami stron, na których działa.",
+  "en-US": "AdKick blocks ads and trackers on websites. It works on desktop and in Firefox for Android.\n\nWhat it does:\n- blocks ads and tracking using public filter lists and its own rules for Polish websites,\n- hides some consent and notification prompts,\n- in video players it selects high quality, sound and full volume (you can change or turn this off),\n- unloads tabs that have not been used for a long time (adjustable, can be turned off),\n- shows a counter of blocked requests, lets you pause it on a site or hide an element by hand.\n\nPrivacy: the add-on does not collect or send any data. Filter lists are included in the package.\n\nOpen source, GPL-3.0. Independent project, not affiliated with the owners of the websites it works on. The interface is in Polish."
+ },
+ "homepage": {
+  "pl": "https://github.com/adkick-app/adkick",
+  "en-US": "https://github.com/adkick-app/adkick"
+ },
+ "support_url": {
+  "pl": "https://github.com/adkick-app/adkick/issues",
+  "en-US": "https://github.com/adkick-app/adkick/issues"
+ },
+ "version": {
+  "license": "GPL-3.0-only",
+  "compatibility": [
+   "firefox",
+   "android"
+  ],
+  "approval_notes": "Sources and exact build steps: REVIEWERS.md in the source package (offline, reproduces the package byte for byte). Generated files: scriptlets/*.js (uBlock Origin scriptlets, GPL-3.0, built from build/vendor/ubo-resources) and lib/extended-css.js (npm @adguard/extended-css, unmodified release file). Rulesets come from public filter lists included in the source package. The word matched by the coin miner warning is a blocking rule in rulesets/easyprivacy.json. No remote code is loaded and no data is collected. To test: open any news site; the toolbar popup shows the counter and switches."
+ }
+}

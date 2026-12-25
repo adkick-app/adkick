@@ -1,0 +1,18 @@
+{
+  "name": "czysty-odtwarzacz-build",
+  "version": "1.0.0",
+  "description": "Budowa wtyczki AdKick z list filtrów",
+  "scripts": {
+    "build": "node update.mjs --force"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@adguard/extended-css": "^2.3.0",
+    "@adguard/scriptlets": "^3.0.1",
+    "@adguard/tsurlfilter": "^3.5.2",
+    "acorn": "^8.19.2",
+    "css-tree": "^3.2.1"
+  },
+  "private": true,
+  "license": "GPL-3.0-or-later"
+}

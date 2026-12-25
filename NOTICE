@@ -1,0 +1,35 @@
+AdKick – informacje o licencjach składników
+
+Całość (wtyczka z dołączonymi składnikami): GPL-3.0 (plik LICENSE). Własny kod AdKick: GPL-3.0-or-later.
+Źródła dokładnie danego wydania: adkick-zrodla.zip na stronie projektu. Bez jakiejkolwiek gwarancji (GPL pkt 15–16).
+AdKick jest niezależnym projektem: darmowy, bez reklam i płatnych funkcji, niepowiązany z właścicielami
+stron, na których działa. Nazwy i znaki towarowe należą do ich właścicieli.
+Ta sama treść dla użytkowników: extension/licencje.html (w okienku wtyczki: „Licencje i informacje”).
+
+Biblioteki (dołączane do wtyczki):
+- uBlock Origin Lite – zestawy reguł sieciowych i zamienniki skryptów – © Raymond Hill i współtwórcy – GPL-3.0
+  https://github.com/uBlockOrigin/uBOL-home
+- google-ima.js (plik zastępczy z uBlock Origin Lite) – kod Mozilli (webcompat) zmieniony przez uBlock Origin – MPL 2.0 –
+  https://www.mozilla.org/MPL/2.0/ – źródło: https://searchfox.org/mozilla-central/rev/d317e93d9a59c9e4c06ada85fbff9f6a1ceaaad1/browser/extensions/webcompat/shims/google-ima.js
+- uBlock Origin – biblioteka scriptletów – © Raymond Hill i współtwórcy – GPL-3.0 – https://github.com/gorhill/uBlock
+- AdGuard Scriptlets – © AdGuard Software Ltd. – GPL-3.0 – https://github.com/AdguardTeam/Scriptlets
+- AdGuard ExtendedCss – © AdGuard Software Ltd. – GPL-3.0 – https://github.com/AdguardTeam/ExtendedCss
+  (Chrome/Edge: zmieniona jedna wartość, THROTTLE_DELAY_MS 150 → 500; Firefox: plik oryginalny)
+Narzędzia budowy (nie trafiają do wtyczki): AdGuard tsurlfilter (GPL-3.0), acorn (MIT), css-tree (MIT).
+
+Listy filtrów (pobierane automatycznie, przekształcane do formatu reguł przeglądarki: zmiana formatu, wybór
+obsługiwanych reguł, własne poprawki z build/lists/custom.txt). Reguły z list „share-alike” – na tych samych licencjach.
+- EasyList, EasyPrivacy – autorzy EasyList – GPL-3.0 lub późniejsza albo CC BY-SA 3.0 lub późniejsza (używamy na GPL-3.0) –
+  https://easylist.to/pages/licence.html
+- EasyList/Fanboy: Cookie List, Cookie Notices, Social Widgets, Chat Widgets, Notifications, AI Widgets –
+  licencja jak EasyList – https://github.com/easylist/easylist#fanboy-lists
+- uBlock filters: Ads, Privacy, Badware risks, Quick fixes, Unbreak, Cookie Notices – © Raymond Hill i współtwórcy –
+  GPL-3.0 – https://github.com/uBlockOrigin/uAssets
+- Własne reguły AdKick dla polskich stron (build/lists/custom.txt) – autorzy AdKick – GPL-3.0
+- Lista Ostrzeżeń przed niebezpiecznymi stronami – CERT Polska / NASK-PIB – wykorzystanie „w dowolnym celu, w tym w celach
+  komercyjnych” (zasady: https://cert.pl/lista-ostrzezen/). Podanie źródła nie oznacza współpracy ani rekomendacji.
+
+UWAGA dla opiekunów projektu: wtyczka NIE używa list z licencjami niekomercyjnymi – dzięki temu wolno przyjmować
+dobrowolne wpłaty. Nie dodawać takich list: Oficjalne Polskie Filtry (MajkiIT, CC BY-NC-SA 4.0 – usunięte w 3.24),
+lista Petera Lowe'a (McRae GPL – usunięta w 3.23), URLhaus (regulamin abuse.ch – usunięta w 3.38). Polskie strony = własne reguły w custom.txt, pisane od zera na
+podstawie własnych pomiarów stron, bez przepisywania i wzorowania się na tych listach.

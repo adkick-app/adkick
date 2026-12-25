@@ -1,0 +1,56 @@
+# Komplet testów jednej budowy, podzielony na części działające równolegle na osobnych maszynach
+# (wywoływany przez build.yml). Chrome: każda część dwa razy, Firefox: raz. Kompletu pilnuje build/ci-wyniki.mjs.
+name: Testy
+on:
+  workflow_call:
+    inputs:
+      paczka: { type: string, required: true } # artefakt z dist.tar
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.przegladarka }} ${{ matrix.czesc }} ${{ matrix.powtorka }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # nieudany Firefox = zostaje jego poprzednia wersja, Chrome publikuje się normalnie
+    continue-on-error: ${{ matrix.przegladarka == 'firefox' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        przegladarka: [chrome, firefox]
+        czesc: [podstawy, plynnosc, wizyta, uspiony, youtube]
+        powtorka: [1, 2]
+        exclude:
+          - { przegladarka: firefox, powtorka: 2 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: "${{ inputs.paczka }}" }
+      - run: tar xf dist.tar
+      - name: Testy
+        env:
+          ADK_BROWSER: ${{ matrix.przegladarka == 'firefox' && 'firefox' || '' }}
+          TRYB: ${{ matrix.przegladarka == 'firefox' && 'ffgate' || 'gate' }}
+          LOG: ${{ matrix.przegladarka }}-${{ matrix.czesc }}-${{ matrix.powtorka }}.txt
+        run: |
+          set -o pipefail
+          ${{ matrix.przegladarka == 'firefox' && 'firefox' || 'google-chrome' }} --version
+          for proba in 1 2; do
+            kod=0
+            timeout -k 10 420 node build/ci-test.mjs "$TRYB" "dist/${{ matrix.przegladarka }}" "${{ matrix.czesc }}" 2>&1 | tee "$LOG" || kod=$?
+            # powtarzamy tylko zawieszoną przeglądarkę (limit czasu); nieudany test to nieudany test
+            if [ $kod -ne 124 ] && [ $kod -ne 137 ]; then break; fi
+            echo "::warning::przeglądarka zawisła – próba $proba"
+            # zawieszona przeglądarka zostaje po przerwanym teście i trzyma port – bez tego powtórka zawsze się nie udawała
+            pkill -9 -x chrome || true; pkill -9 -x firefox || true; pkill -9 -x firefox-bin || true; sleep 3
+          done
+          exit $kod
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: log-${{ inputs.paczka }}-${{ matrix.przegladarka }}-${{ matrix.czesc }}-${{ matrix.powtorka }}
+          path: ${{ matrix.przegladarka }}-*.txt
+          retention-days: 14

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/32.png">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icons/128.png">
+<title>AdKick – darmowa wtyczka blokująca reklamy</title>
+<meta name="description" content="Darmowa, otwarta wtyczka do Chrome, Edge i Firefoksa: blokuje reklamy i elementy śledzące na stronach internetowych oraz przyspiesza ich wczytywanie.">
+<style>
+  :root { --bg:#16171a; --panel:#1f2125; --fg:#eceae4; --mut:#a3a19b; --line:#2e3036; --acc:#d4a843; --ok:#6bbf7a; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f4ef; --panel:#fff; --fg:#1c1c1c; --mut:#5d5b56; --line:#e3e0d8; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 10px; letter-spacing:-.01em; }
+  h1 img { vertical-align:-14px; margin-right:14px; }
+  h1 span { color:var(--acc); }
+  .lead { color:var(--mut); font-size:18px; margin:0 0 28px; }
+  .status { display:inline-flex; gap:8px; align-items:center; font-size:14px; color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin-bottom:32px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px; margin:0 0 18px; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  ol { margin:0; padding-left:22px; } li + li { margin-top:8px; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size:14px; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; margin:8px 0; white-space:pre-wrap; word-break:break-all; }
+  button.copy { font:inherit; font-size:14px; border:0; border-radius:6px; background:var(--acc); color:#1c1c1c; padding:6px 12px; cursor:pointer; font-weight:600; }
+  a { color:var(--acc); }
+  a.btn { display:inline-block; border-radius:6px; background:var(--acc); color:#1c1c1c; padding:8px 16px; font-weight:600; text-decoration:none; }
+  #wsparcie p:last-child { margin-bottom:0; }
+  .mut { color:var(--mut); font-size:14px; }
+  ul.feat { padding-left:20px; margin:0; } ul.feat li + li { margin-top:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="logo.svg" width="56" height="56" alt="">Ad<span>Kick</span></h1>
+  <p class="lead">Darmowa, otwarta wtyczka: blokuje reklamy i elementy śledzące na stronach internetowych oraz przyspiesza ich wczytywanie. Filtry aktualizują się same.</p>
+  <div class="status"><span class="dot"></span><span id="st">Wersja __VERSION__</span></div>
+
+  <section>
+    <h2>Chrome, Edge, Brave, Opera (Windows)</h2>
+    <ol>
+      <li>Otwórz <b>PowerShell</b> (menu Start → wpisz „PowerShell”) i wklej:
+        <pre id="cmd">irm __PAGES__/zainstaluj.ps1 | iex</pre>
+        <button class="copy" data-copy="cmd">Kopiuj polecenie</button>
+      </li>
+      <li>W przeglądarce otwórz <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) i włącz <b>Tryb dewelopera</b>.</li>
+      <li>Kliknij <b>Załaduj rozpakowane</b> i wklej ścieżkę, którą instalator skopiował do schowka (<code>%LOCALAPPDATA%\AdKick\wtyczka</code>).</li>
+    </ol>
+    <p class="mut">Instalator dodaje zadanie, które co 5 minut sprawdza, czy jest nowa wersja, i instaluje ją; wtyczka sama się przeładowuje, bez zamykania przeglądarki. <b>Masz AdKick sprzed 22.12.2026 albo aktualizacje nie przychodzą?</b> Uruchom to samo polecenie jeszcze raz, a potem kliknij strzałkę odświeżania przy AdKick w <code>chrome://extensions</code>. Odinstalowanie: <code>irm __PAGES__/odinstaluj.ps1 | iex</code>. Instalator to jawny skrypt – możesz go przejrzeć przed uruchomieniem: <a href="zainstaluj.ps1">zainstaluj.ps1</a>.<br>
+    Inny system: pobierz <a href="adkick-chrome.zip">adkick-chrome.zip</a>, rozpakuj i załaduj jak w punkcie 3 (bez automatycznych aktualizacji).</p>
+  </section>
+
+  <section>
+    <h2>Firefox (128 lub nowszy)</h2>
+    <p id="ff">Otwórz tę stronę w Firefoksie, kliknij <a href="adkick-firefox.xpi"><b>zainstaluj AdKick</b></a>, a potem „Kontynuuj instalację” i „Dodaj”. Nie potrzeba trybu dewelopera ani instalatora, aktualizacje przychodzą same. Działa na Windows, macOS i Linuksie.</p>
+    <p class="mut">Aby wtyczka działała też w oknach prywatnych: about:addons → AdKick → „Działanie w prywatnych oknach” → Zezwalaj.</p>
+  </section>
+
+  <section>
+    <p><a href="testy.html">Wyniki automatycznych testów</a> – każda wersja jest sprawdzana w przeglądarce i porównywana z uBlock Origin Lite.</p>
+    <h2>Co robi</h2>
+    <ul class="feat">
+      <li>Blokuje reklamy i elementy śledzące na podstawie publicznych list filtrów.</li>
+      <li>Blokuje strony oszustów z Listy Ostrzeżeń CERT Polska i programy pobierane z podejrzanych adresów.</li>
+      <li>Ukrywa okienka i elementy rozpraszające (np. prośby o zgody, powiadomienia).</li>
+      <li>Przyspiesza wczytywanie stron i odtwarzanie filmów.</li>
+      <li>Okienko wtyczki: licznik blokad, wyłączenie na wybranej stronie, osobne wyłączniki funkcji dodatkowych.</li>
+      <li>Nie zbiera i nie wysyła żadnych danych.</li>
+    </ul>
+  </section>
+  <section id="wsparcie">
+    <h2>Wsparcie</h2>
+    <p>AdKick jest darmowy i nie zarabia na Twoich danych. Portale ciągle zmieniają reklamy, więc żeby dalej znikały, trzeba go stale poprawiać i testować. Każda wpłata, nawet mała, w tym pomaga.</p>
+    <p><a class="btn" href="https://buycoffee.to/adkick" target="_blank" rel="noopener">Wesprzyj na buycoffee.to</a></p>
+    <p class="mut">Wpłata jest dobrowolna i niczego nie odblokowuje: wszystkie funkcje są dostępne dla każdego. Pieniądze trafiają do autora AdKick, a nie do autorów list filtrów. Płatność odbywa się w serwisie buycoffee.to, na jego zasadach. Jeśli buycoffee.to dołączy po wpłacie kod rabatowy, pochodzi on od tego serwisu i jego partnerów, a nie od AdKick.</p>
+    <p class="mut" id="dane">Dane wpłacających: strona AdKick i wtyczka ich nie zbierają. Imię, nazwisko i e-mail podane przy wpłacie przetwarza buycoffee.to (zasady: polityka prywatności na buycoffee.to) i pokazuje je autorowi AdKick w panelu wpłat. Autor nie publikuje tych danych, nie tworzy z nich własnej bazy, nie używa ich do reklam ani wiadomości i nie przekazuje ich nikomu, chyba że wymaga tego prawo, np. przy rozliczeniu podatku. Tę stronę udostępnia GitHub, który ze względów bezpieczeństwa zapisuje adresy IP odwiedzających.</p>
+  </section>
+  <p class="mut">Kod źródłowy i zgłaszanie błędów: <a id="repo" href="#">GitHub</a>. Licencja GPL-3.0, bez jakiejkolwiek gwarancji. Projekt niezależny, niepowiązany z właścicielami stron, na których działa; nazwy i znaki towarowe należą do ich właścicieli. Listy filtrów należą do ich autorów (szczegóły w pliku NOTICE). <a href="adkick-zrodla.zip">Źródła tego wydania</a>.</p>
+</main>
+<script>
+  document.querySelectorAll("button.copy").forEach((b) => b.onclick = () => {
+    navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent.trim());
+    b.textContent = "Skopiowano"; setTimeout(() => (b.textContent = "Kopiuj polecenie"), 1500);
+  });
+  const u = new URL(location.href), owner = u.hostname.split(".")[0], repo = u.pathname.split("/")[1];
+  document.getElementById("repo").href = "https://github.com/" + owner + "/" + repo;
+  fetch("latest.json", { cache: "no-store" }).then((r) => r.json()).then((j) => {
+    const d = new Date(j.built);
+    document.getElementById("st").textContent = "Wersja " + j.version + " · filtry z " + d.toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+  }).catch(() => {});
+  fetch("adkick-firefox.xpi", { method: "HEAD" }).then((r) => {
+    if (!r.ok) document.getElementById("ff").innerHTML = 'Podpisana wersja dla Firefoksa jeszcze nie jest dostępna. Na próbę: pobierz <a href="adkick-firefox-niepodpisany.zip">wersję niepodpisaną</a>, w Firefoksie otwórz about:debugging#/runtime/this-firefox → „Załaduj tymczasowy dodatek” i wskaż plik (znika po zamknięciu przeglądarki).';
+  }).catch(() => {});
+</script>
+</body>
+</html>

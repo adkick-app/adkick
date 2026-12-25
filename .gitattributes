@@ -1,0 +1,2 @@
+build/vendor/** -text
+*.ps1 text eol=lf

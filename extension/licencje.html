@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="icons/32.png">
+<title>AdKick – licencje i informacje</title>
+<style>
+  :root { color-scheme: light dark; --bg:#1f1f1f; --fg:#f2f2f2; --mut:#a8a8a8; --line:#333; --acc:#d4a843; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fafafa; --fg:#1d1d1d; --mut:#666; --line:#e2e2e2; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:28px 0 8px; }
+  p, li { color:var(--fg); }
+  .mut { color:var(--mut); }
+  a { color:var(--acc); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="icons/64.png" width="32" height="32" alt="" style="vertical-align:-7px; margin-right:8px">AdKick</h1>
+  <p class="mut">Licencje i informacje</p>
+
+  <h2>Licencja</h2>
+  <p>AdKick to darmowe, otwarte oprogramowanie na licencji <b>GNU GPL w wersji 3 lub późniejszej</b> (pełny tekst: plik
+  <a href="LICENSE.txt">LICENSE.txt</a> w paczce wtyczki). Kod źródłowy:
+  <a href="https://github.com/adkick-app/adkick" target="_blank" rel="noopener">github.com/adkick-app/adkick</a>.</p>
+  <p>Wtyczka jest udostępniana w obecnej postaci, <b>bez jakiejkolwiek gwarancji</b>, w zakresie dozwolonym przez prawo
+  (punkty 15 i 16 licencji GPL).</p>
+
+  <h2>Prywatność</h2>
+  <p>Wtyczka nie zbiera, nie przechowuje poza Twoją przeglądarką i nie wysyła żadnych danych. Ustawienia zostają
+  w pamięci przeglądarki. Przycisk „Kopiuj raport” kopiuje informacje techniczne wyłącznie do Twojego schowka.</p>
+
+  <h2>Charakter projektu</h2>
+  <p>AdKick jest niezależnym projektem: jest darmowy, nie zawiera reklam ani płatnych funkcji. Wpłaty są
+  dobrowolne i niczego nie odblokowują. Nie jest powiązany
+  z właścicielami stron internetowych, na których działa, ani przez nich wspierany. Nazwy i znaki towarowe należą do
+  ich właścicieli.</p>
+  <p>Wtyczka działa wyłącznie w Twojej przeglądarce i zmienia tylko to, co jest w niej wyświetlane. Każdą funkcję
+  można wyłączyć w okienku wtyczki: dla jednej strony („Blokuj na tej stronie”), całkowicie („Blokowanie wszędzie”)
+  albo osobno dla funkcji dodatkowych („Dodatkowe funkcje i zgłaszanie błędów”).</p>
+
+  <h2>Użyte biblioteki</h2>
+  <p class="mut">Pełne źródła dokładnie tego wydania: <a href="https://adkick-app.github.io/adkick/adkick-zrodla.zip" target="_blank" rel="noopener">adkick-zrodla.zip</a>.
+  Cała wtyczka jako połączone dzieło jest udostępniana na licencji GPL-3.0; własny kod AdKick także na jej późniejszych wersjach.</p>
+  <table>
+    <tr><th>Składnik</th><th>Autorzy</th><th>Licencja</th></tr>
+    <tr><td><a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank" rel="noopener">uBlock Origin Lite</a> – zestawy reguł sieciowych, zamienniki skryptów</td><td>Raymond Hill i współtwórcy</td><td>GPL-3.0</td></tr>
+    <tr><td>google-ima.js – plik zastępczy z uBlock Origin Lite, oparty na kodzie Mozilli (<a href="https://searchfox.org/mozilla-central/rev/d317e93d9a59c9e4c06ada85fbff9f6a1ceaaad1/browser/extensions/webcompat/shims/google-ima.js" target="_blank" rel="noopener">webcompat</a>)</td><td>Mozilla, zmiany: Raymond Hill i współtwórcy</td><td><a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">MPL 2.0 (Mozilla Public License)</a></td></tr>
+    <tr><td><a href="https://github.com/gorhill/uBlock" target="_blank" rel="noopener">uBlock Origin</a> – biblioteka scriptletów</td><td>Raymond Hill i współtwórcy</td><td>GPL-3.0</td></tr>
+    <tr><td><a href="https://github.com/AdguardTeam/Scriptlets" target="_blank" rel="noopener">AdGuard Scriptlets</a></td><td>AdGuard Software Ltd.</td><td>GPL-3.0</td></tr>
+    <tr><td><a href="https://github.com/AdguardTeam/ExtendedCss" target="_blank" rel="noopener">AdGuard ExtendedCss</a> (w wersji dla Chrome i Edge zmieniona jedna wartość: odstęp przeliczania reguł 150 → 500 ms)</td><td>AdGuard Software Ltd.</td><td>GPL-3.0</td></tr>
+    <tr><td><a href="https://github.com/AdguardTeam/tsurlfilter" target="_blank" rel="noopener">AdGuard tsurlfilter</a> (narzędzie budowy)</td><td>AdGuard Software Ltd.</td><td>GPL-3.0</td></tr>
+  </table>
+
+  <h2>Listy filtrów</h2>
+  <p class="mut">Listy są pobierane automatycznie i przekształcane do formatu reguł przeglądarki (zmiana formatu, wybór
+  reguł obsługiwanych przez przeglądarkę, własne poprawki). Reguły powstałe z list na licencjach „share-alike” są
+  udostępniane na tych samych licencjach.</p>
+  <table>
+    <tr><th>Lista</th><th>Autorzy</th><th>Licencja</th></tr>
+    <tr><td><a href="https://easylist.to/" target="_blank" rel="noopener">EasyList, EasyPrivacy</a></td><td>autorzy EasyList</td><td><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0 lub późniejsza</a> albo <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0 lub późniejsza</a> (<a href="https://easylist.to/pages/licence.html" target="_blank" rel="noopener">szczegóły</a>); tu użyte na GPL-3.0</td></tr>
+    <tr><td><a href="https://github.com/easylist/easylist#fanboy-lists" target="_blank" rel="noopener">EasyList – Cookie List, Cookie Notices, Social Widgets, Chat Widgets, Notifications, AI Widgets</a></td><td>autorzy EasyList / Fanboy</td><td>jak EasyList: GPL-3.0 lub późniejsza albo CC BY-SA 3.0 lub późniejsza</td></tr>
+    <tr><td><a href="https://github.com/uBlockOrigin/uAssets" target="_blank" rel="noopener">uBlock filters</a> (Ads, Privacy, Badware risks, Quick fixes, Unbreak, Cookie Notices)</td><td>Raymond Hill i współtwórcy</td><td>GPL-3.0</td></tr>
+        <tr><td>Własne reguły AdKick dla polskich stron (build/lists/custom.txt)</td><td>autorzy AdKick</td><td>GPL-3.0</td></tr>
+    <tr><td>Strony oszustów: <a href="https://cert.pl/lista-ostrzezen/" target="_blank" rel="noopener">Lista Ostrzeżeń</a> (wpisy z ostatnich 60 dni)</td><td>CERT Polska, NASK-PIB – źródło danych, bez współpracy z AdKick</td><td>dowolne użycie, także komercyjne</td></tr>
+  </table>
+  <p class="mut">Jeśli jesteś autorem jednego ze składników i masz uwagi co do jego użycia, zgłoś je w repozytorium projektu –
+  zostaną niezwłocznie uwzględnione.</p>
+</main>
+</body>
+</html>

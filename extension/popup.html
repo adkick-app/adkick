@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: light dark; --bg:#1f1f1f; --fg:#f2f2f2; --mut:#a8a8a8; --line:#333; --acc:#d4a843; --off:#c0504d; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fafafa; --fg:#1d1d1d; --mut:#666; --line:#e2e2e2; } }
+  body { margin:0; width:280px; font:13px/1.4 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:12px 14px 10px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  header img { flex:none; }
+  header div { min-width:0; flex:1; }
+  /* wpłaty na samej górze: stały przycisk, a gdy widać prośbę – tylko ona */
+  #wspLink { flex:none; display:flex; align-items:center; gap:5px; padding:6px 10px; border:0; border-radius:5px; background:var(--acc); color:#1d1d1d; font:600 12px system-ui,"Segoe UI",sans-serif; cursor:pointer; }
+  #wspLink:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  body:not([data-stop]):has(#wsp:not([hidden])) #wspLink { display:none; }
+  h1 { margin:0; font-size:14px; font-weight:600; }
+  #site { color:var(--mut); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .count { padding:14px; display:flex; align-items:baseline; gap:8px; border-bottom:1px solid var(--line); }
+  #n { font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--acc); }
+  .count small { display:block; color:var(--mut); font-size:11.5px; }
+  .count small[hidden] { display:none; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; }
+  .row + .row { border-top:1px solid var(--line); }
+  .row small { display:block; color:var(--mut); font-size:11.5px; }
+  button.sw { flex:none; width:40px; height:22px; border-radius:11px; border:0; background:#555; position:relative; cursor:pointer; }
+  button.sw::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; }
+  button.sw[aria-checked="true"] { background:var(--acc); }
+  button.sw[aria-checked="true"]::after { left:21px; }
+  button.sw:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  button.sw:disabled { opacity:.4; cursor:default; }
+  button.act { flex:none; white-space:nowrap; padding:5px 10px; border:0; border-radius:5px; background:var(--acc); color:#1d1d1d; font:600 12px system-ui,"Segoe UI",sans-serif; cursor:pointer; }
+  button.act.alt { background:transparent; color:var(--fg); border:1px solid var(--line); font-weight:400; }
+  button.act:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  button.act:disabled { opacity:.4; cursor:default; }
+  .acts { display:flex; flex-direction:column; gap:4px; }
+  .row[hidden] { display:none; }
+  #health { padding:10px 14px 12px; border-top:1px solid var(--line); font-size:12px; color:var(--mut); }
+  #health div + div { margin-top:3px; }
+  #health .warn { color:var(--off); font-weight:600; }
+  select { flex:none; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 4px; font:inherit; font-size:12px; }
+  #note { display:none; margin:0 14px 12px; padding:8px 10px; border-radius:6px; background:rgba(212,168,67,.15); font-size:12px; }
+  details { border-top:1px solid var(--line); }
+  summary { padding:10px 14px; cursor:pointer; color:var(--mut); font-size:12px; }
+  details .row { padding:8px 14px; }
+  #about { display:block; padding:8px 14px 12px; border-top:1px solid var(--line); color:var(--mut); font-size:11.5px; }
+  #about a { color:inherit; }
+  #note button { margin-top:6px; padding:4px 10px; border:0; border-radius:4px; background:var(--acc); color:#1d1d1d; font-weight:600; cursor:pointer; }
+  #wsp { padding:12px 14px; border-bottom:1px solid var(--line); background:rgba(212,168,67,.12); }
+  #wsp[hidden], [data-stop] #wsp { display:none; }
+  body:not([data-stop]) #wsp:not([hidden]) ~ #health #hYt:not(.warn) { display:none; } /* z prośbą okienko ma się zmieścić w 600 px */
+  #wsp p { margin:3px 0 9px; font-size:12px; }
+  #wsp .alt { border-color:var(--mut); }
+  #wsp div { display:flex; gap:8px; }
+  @media (hover: none) and (min-width: 300px) { body { width:auto; font-size:15px; } .row { padding:14px 16px; } } /* telefon: okienko na całą szerokość */
+</style>
+</head>
+<body>
+  <header><img src="icons/64.png" width="32" height="32" alt=""><div><h1>AdKick</h1><div id="site">–</div></div><button id="wspLink" title="Dobrowolna wpłata na rozwój AdKick"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 21s-8.5-5.3-10.4-10.2C.2 7 2.600 3.500 6.200 3.500c2.400 0 4.300 1.300 5.800 3.400 1.500-2.100 3.400-3.400 5.800-3.400 3.600 0 6 3.500 4.600 7.300C20.500 15.700 12 21 12 21z"/></svg>Wesprzyj</button></header>
+  <div id="wsp" hidden>
+    <b>Pamiętasz jeszcze reklamy?</b>
+    <p>No właśnie. Żeby tak zostało, AdKick trzeba ciągle poprawiać. Każda wpłata, nawet mała, w&nbsp;tym pomaga.</p>
+    <div><button class="act" id="wspGo">Pomagam</button><button class="act alt" id="wspX">Nie teraz</button></div>
+  </div>
+  <div class="count" id="countRow"><span id="n">0</span><span>zablokowanych zapytań na tej karcie<small id="speed" hidden></small></span></div>
+  <div class="row">
+    <div><span>Blokuj na tej stronie</span><small id="siteHint">Wyłącz, jeśli strona źle działa</small></div>
+    <button class="sw" id="here" role="switch" aria-checked="true" aria-label="Blokuj na tej stronie"></button>
+  </div>
+  <div class="row" id="pickRow">
+    <div><span>Została reklama?</span><small id="pickHint">Wskaż ją, a zniknie na stałe</small></div>
+    <button class="act" id="pick">Ukryj element</button>
+  </div>
+  <div class="row" id="userRow" hidden>
+    <div><span id="userN"></span><small>Ukryte przez Ciebie na tej stronie</small></div>
+    <div class="acts"><button class="act alt" id="undo">Cofnij ostatni</button><button class="act alt" id="undoAll">Przywróć wszystko</button></div>
+  </div>
+  <div class="row">
+    <div><span>Blokowanie wszędzie</span><small>Główny wyłącznik</small></div>
+    <button class="sw" id="all" role="switch" aria-checked="true" aria-label="Blokowanie wszędzie"></button>
+  </div>
+  <details id="extras">
+    <summary>Dodatkowe funkcje i zgłaszanie błędów</summary>
+    <div class="row">
+      <div><span>Coś działa źle?</span><small id="repHint">Skopiuj raport i wklej go w zgłoszeniu</small></div>
+      <button class="act alt" id="report">Kopiuj raport</button>
+    </div>
+    <div class="row">
+      <div><span>Linki bez pośrednika</span><small>Wyniki wyszukiwania i linki z serwisów społecznościowych otwierają się od razu, bez zliczania kliknięć</small></div>
+      <button class="sw" data-feat="links" role="switch" aria-checked="true" aria-label="Linki bez pośrednika"></button>
+    </div>
+    <div class="row">
+      <div><span>Ciche pytania stron</span><small>Strony nie wyświetlają próśb o powiadomienia i lokalizację</small></div>
+      <button class="sw" data-feat="asks" role="switch" aria-checked="true" aria-label="Ciche pytania stron"></button>
+    </div>
+    <div class="row">
+      <div><span>Szybsze otwieranie linków</span><small>Strona wczytuje się już po najechaniu na link</small></div>
+      <button class="sw" data-feat="prefetch" role="switch" aria-checked="true" aria-label="Szybsze otwieranie linków"></button>
+    </div>
+    <div class="row">
+      <div><span>Filmy w najwyższej jakości</span><small>Odtwarzacz od razu wybiera najlepszą dostępną jakość</small></div>
+      <button class="sw" data-feat="ytq" role="switch" aria-checked="true" aria-label="Filmy w najwyższej jakości"></button>
+    </div>
+    <div class="row">
+      <div><span>Filmy z pełną głośnością</span><small>Każdy film startuje z dźwiękiem na 100%</small></div>
+      <button class="sw" data-feat="ytsound" role="switch" aria-checked="true" aria-label="Filmy z pełną głośnością"></button>
+    </div>
+    <div class="row">
+      <div><span>Usypiaj nieużywane karty</span><small id="sleepHint">Zwalnia pamięć; karta wczyta się po kliknięciu</small></div>
+      <select id="sleep" aria-label="Usypiaj nieużywane karty po">
+        <option value="0">nigdy</option><option value="15">po 15 min</option><option value="30">po 30 min</option>
+        <option value="60">po 1 godz.</option><option value="120">po 2 godz.</option><option value="240">po 4 godz.</option>
+      </select>
+    </div>
+  </details>
+  <div id="health"><div id="hFilters">Filtry: –</div><div id="hYt" hidden></div></div>
+  <div id="about"><a href="#" id="lic">Licencje i informacje</a> · wtyczka nie zbiera i nie wysyła żadnych danych</div>
+  <div id="note">Zmiana zadziała po odświeżeniu strony.<br><button id="reload">Odśwież teraz</button></div>
+  <script src="popup.js"></script>
+</body>
+</html>

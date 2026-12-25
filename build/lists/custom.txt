@@ -1,0 +1,306 @@
+! Title: Własne poprawki AdKick
+! Składnia uBlock Origin. Wczytywane przy każdej budowie (build.mjs / update.mjs), nie jest nadpisywane.
+!
+! --- WP (wp.pl, money.pl, o2.pl, pudelek.pl …): reklama "screening" – baner na górze + tapeta po bokach
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##.wp-fullpage-screening-slot
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##.wp-fullpage-screening-wallpaper
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##[class*="wp-screening-placeholder"]
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##.wp-fullpage-screening:style(background: none !important; padding-top: 0 !important)
+! --- WP: boksy z etykietą "REKLAMA" / "AUTOPROMOCJA" (np. 300x600 po prawej)
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##div:has(> span:has-text(/^\s*(AUTOPROMOCJA|REKLAMA)\s*$/))
+! --- WP: reklama w tle sekcji strony głównej (warstwa .wp-bg-layer-inner z etykietą "REKLAMA")
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##.wp-bg-layer-inner > *
+! --- WP: linki sponsorowane w stopce (etykieta "REKLAMA")
+wp.pl,money.pl,o2.pl,pudelek.pl,abczdrowie.pl,dobreprogramy.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl##li:has(> .wp-footer-tab-sponsor)
+! --- TVN24: puste ramki reklamowe (custom element <ad-placeholder>) zostawiały białe pasy
+tvn24.pl,tvn.pl##ad-placeholder
+! --- Ringier Axel Springer (Onet i in.): wyskakujące okna Piano (oferty Premium, newslettery) + odblokowanie przewijania
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##.tp-modal
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##.tp-backdrop
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##body.tp-modal-open:style(overflow: auto !important)
+! --- fakt.pl (12.2026): reguła uBO usuwająca skrypty z "__adblocker" wycina też skrypt strony – treść zostaje na szarych zaślepkach
+! (to samo w uBlock Origin Lite). Wyjątek tylko dla tej reguły.
+fakt.pl#@#+js(rmnt, script, __adblocker, excludes, self.__next)
+! --- 3.9 (12.2026): artykuły sponsorowane udające zwykłe ("Materiał promocyjny", "Artykuł sponsorowany") – całe kafle, siatki same się domykają
+onet.pl##article:has([class*="SponsoringLabel_SponsoringLabel"])
+onet.pl##section:has(> [class*="DesktopCommercialFeed_items"])
+interia.pl##.tile:has(> a .span-sponsored)
+se.pl##a.slot.sponsored
+se.pl###side_1_noscroll
+rmf24.pl##div[class*="col-"]:has(> .news-card.sponsored)
+rmf24.pl##li.is-sponsored
+! Agora: ta sama etykieta (partner-name / business-type-label) oznacza też "subskrypcja" – dlatego warunek na link, nie na samą etykietę
+gazeta.pl##article.tile:has(.tile__signature--partner-name):has(a[href*="do_st=PP"], a[href*="tinyurl.com/"], a[href*="avanti24.pl/"], a[href*="czterykaty.pl/"])
+gazeta.pl##.salesModule
+gazeta.pl##.weatherWidget__branding
+gazeta.pl##.weatherWidget__wrapper--ad2 > .o-section__adform
+gazeta.pl##.stockWidget__adContainer
+sport.pl,edziecko.pl,gazeta.pl##section.sponsored_article
+edziecko.pl##.news-box-popular__item:has([class*="business-type-label"]):not(:has(a[href*="wysokieobcasy.pl/"], a[href*="wyborcza.pl/"]))
+edziecko.pl##.recommendations-article-list__item:has([class*="business-type-label"]):not(:has(a[href*="wysokieobcasy.pl/"], a[href*="wyborcza.pl/"]))
+! --- 3.9: puste miejsca po zablokowanych reklamach
+gazeta.pl##.DFP-premiumBoardReservedPlace
+gazeta.pl##.l-main > .o-section__adform
+gazeta.pl##.o-section__adform[id^="adUnit-"]
+sport.pl##.column--aside > [id^="DFP-"]
+edziecko.pl##[id^="adsMidboardDivId_"]
+demotywatory.pl###top_bill
+demotywatory.pl##[class*="box_336_"]
+demotywatory.pl###dmty-sky-right
+meteo.pl##.row:has(> .col-12 > [id^="wtg_sg_"])
+! gazeta.pl: etykieta partnera + link poza serwisy Agory = reklama
+gazeta.pl##article.tile:has(.tile__signature--partner-name):not(:has(a[href*="gazeta.pl/"], a[href*="sport.pl/"], a[href*="wyborcza"], a[href*="wysokieobcasy.pl/"], a[href*="plotek.pl/"], a[href*="tokfm.pl/"], a[href*="edziecko.pl/"]))
+! --- 3.10: Onet – pasek i dymki zachęcające do subskrypcji (Piano); Filmweb – slider reklamowy Canal+
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl###mpPaywallTopBar
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##.pcp-onboarding-bubble
+filmweb.pl##[class*="faCanalPlus"]
+filmweb.pl##div:has(> iframe[src*="fwcdn.pl/prt/"])
+! --- 3.16: pełnoekranowe okno "Reklamy nie są takie złe – odblokuj wyświetlanie reklam" (fakt.pl i serwisy Onetu) oraz promocja Onet Premium
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##.contentInfo:has(> .statementBox)
+onet.pl###mpOnboardingPromo
+onet.pl###mpOnboardingPromoUpper
+onet.pl###mpOnboardingPromoLower
+!
+! ===== 3.24: własne reguły dla polskich stron (zamiast list MajkiIT) =====
+! Pisane od zera na podstawie własnych pomiarów stron (test A/B, etykiety "Reklama", obce serwery),
+! bez przepisywania ani wzorowania się na innych listach. Licencja: GPL-3.0 (jak cała wtyczka).
+!
+! --- sieci reklamowe i śledzące (ocena własna: czym jest serwer)
+! OnNetwork – reklamy wideo w widżetach (bankier.pl i inne)
+||onnetwork.tv^$third-party
+! Społeczności – polska sieć reklamowa
+||spolecznosci.net^$third-party
+! IDM Net – konfiguracja reklam
+||smart.idmnet.pl^
+! Times SA – reklamy w odtwarzaczach
+||playerad-cdn.timesa.pl^
+! Interia/Polsat – serwer treści reklamowych na stronach grupy
+||adc.interia.pl^$third-party
+! SalesManago – śledzenie marketingowe i wyskakujące zapisy na newsletter
+||salesmanago.pl^$third-party
+||salesmanago.com^$third-party
+! JustID – identyfikacja użytkownika do reklam
+||justid.io^$third-party
+! Pollster – pomiar/panel badawczy
+||pollster.pl^$third-party
+! tmclick – sieć reklamowa
+||tmclick.pl^$third-party
+! Allegro RTB – aukcje reklam na innych stronach
+||rtb.allegro.pl^$third-party
+!
+! --- WP (wp.pl, o2.pl, money.pl, benchmark.pl …): sloty z etykietą REKLAMA
+wp.pl,o2.pl,money.pl,pudelek.pl,benchmark.pl,dobreprogramy.pl,abczdrowie.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl,autocentrum.pl##.wp-glonews-video-space > div:has-text(/^\s*REKLAMA\s*$/)
+wp.pl,o2.pl,money.pl,pudelek.pl,benchmark.pl,dobreprogramy.pl,abczdrowie.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl,autocentrum.pl##[data-testid="screening-main"] > div.w-full:has(iframe):has-text(/^\s*REKLAMA\s*$/)
+!
+! --- antyweb.pl: bloki z podpisem "Reklama", pływająca reklama, artykuł sponsorowany
+antyweb.pl##div:has(> span.uppercase:has-text(/^\s*Reklama\s*$/))
+antyweb.pl###js-floating-ad
+antyweb.pl##div.col-wide:has(> span.uppercase:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+!
+! --- spidersweb.pl: sloty newAd
+spidersweb.pl##.newAd
+spidersweb.pl##.ad-nom
+!
+! --- infor.pl / gazetaprawna.pl: kontenery reklam
+infor.pl,gazetaprawna.pl##.adsContent
+!
+! --- Agora (wyborcza.pl, gazeta.pl, sport.pl …): kafle "MATERIAŁ PROMOCYJNY", kolumna z reklamą w artykule
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl,next.gazeta.pl##li:has(p:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl,next.gazeta.pl##div[class$="__main__item"]:has(p:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl,next.gazeta.pl##.col--splint-grow-1:has-text(/^\s*REKLAMA\s*$/)
+!
+! --- rp.pl: autopromocja, pasek reklamy w nagłówku, kafle "Materiał Partnera/Promocyjny"
+rp.pl##.marketingComponent
+rp.pl##.headerTopBarAdvertLabel
+rp.pl##[data-gtm-placement]:has(a[data-gtm-trigger="label"]:has-text(/^\s*Materiał (Partnera|Promocyjny)\s*$/i))
+!
+! --- kafle z artykułami sponsorowanymi (zostawały też przy wcześniejszych listach)
+! Ringier Axel Springer (Onet, Komputer Świat, Business Insider, ofeminin …)
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.onet.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl##.ods-c-card-wrapper:has(:has-text(/^\s*Materiał promocyjny\s*$/i))
+! 3.36: bez reklamy w tej ramce jest zwykły artykuł (reguła chowała je na stronach głównych) – znika tylko pusta
+komputerswiat.pl,businessinsider.com.pl,onet.pl##flat-ad-wrapper:not(:has(a[href]))
+ofeminin.pl##.gridItem:has(> a.isSponsored)
+ofeminin.pl##.twoColumnsItem:has(> a.isSponsored)
+! ZPR Media (se.pl, Poradnik Zdrowie, Eska, Murator …)
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##.element.item-sp
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##a.slot:has(:has-text(/^\s*Materiał sponsorowany\s*$/i))
+! INFOR (Gazeta Prawna, Infor, Forsal)
+gazetaprawna.pl,infor.pl,forsal.pl##article:has(:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+! Agora – układ artykułów premium (sport.pl, gazeta.pl): kolumny i kafle tylko z etykietą REKLAMA
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.article-premium-plus-layout-three-columns__aside:has-text(/^\s*REKLAMA\s*$/)
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li.article-premium-plus-related-article-list__item:has-text(/^\s*REKLAMA\s*$/)
+! Agora: boksy reklamowe ban0xx_wrap i kafle z etykietą REKLAMA w polecanych
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##div[class*="ban0"][class*="_wrap"]
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li.recommendations-article-list__item:has-text(/^\s*REKLAMA\s*$/)
+!
+! ===== 3.26: własne reguły z przeglądu 266 serwisów (455 stron) z wtyczką – to, co przechodziło przez listy =====
+! --- serwery reklam i śledzenia (ocena własna)
+! AnyClip – reklamy wideo (outstream)
+||anyclip.com^$third-party
+! Concert Ads (Vox Media) – reklamy
+||concert.io^$third-party
+||concertads-configs.vox-cdn.com^
+! wykrywanie blokowania reklam (Vox Media)
+||apps.voxmedia.com/ad-block-detect/
+! DoubleVerify – weryfikacja reklam
+||pub.doubleverify.com^
+! synchronizacja ciasteczek reklamowych
+||crcldu.com^$third-party
+||shigotech.io^$third-party
+! Burda Media – znaczniki reklamowe (editag)
+||12341234.pl^$third-party
+! Gremi Media – biblioteka serwera reklam (sas)
+||cdn.gremicdn.pl/sas/
+! MediaMelon – pomiar oglądania wideo
+||mediamelon.com^$third-party
+! OneSignal, Batch – powiadomienia push
+||cdn.onesignal.com^$third-party
+||batch.com^$third-party
+! Qualtrics – wyskakujące ankiety
+||siteintercept.qualtrics.com^
+! Fox – graf identyfikacji użytkowników i analityka
+||idgraph.dt.fox^
+||pyxis.atp.fox^
+! NBCU MPS – ładowanie reklam
+||app.mps.vsnt.net^
+! c2c24 – wyskakujący widżet "oddzwonimy"
+||c2c24.pl^$third-party
+! Green Video – karuzele wideo z reklamami
+||greenvideo.io^$third-party
+!
+! --- ogólne: sloty reklam Google Publisher Tag (nazwy id standardowe dla tej technologii)
+##[id^="div-gpt-ad"]
+##[id^="google_ads_iframe_"]
+!
+! --- kontenery reklam na konkretnych stronach
+pb.pl##.n2pb-gad-container
+weszlo.com##div.flex:has(> [id^="div-gpt-ad-"])
+t-online.de##[id^="nativendo-"]
+20minutes.fr##.c-placeolder--ban
+20minutes.fr##.c-placeolder--pave
+20minutes.fr##.c-placeolder--article
+aol.com,yahoo.com##.m-gam__container
+parkiet.com,rp.pl##.site-ad
+parkiet.com##.marketingComponent
+rp.pl##.rightColumnAdvertSequenceWrapper
+polityka.pl##.cg_ad_outer
+wnp.pl##.sad-container
+joemonster.org###main_billboard
+joemonster.org###rightRect
+joemonster.org###rightSky
+joemonster.org###bigSkyAd
+tvn24.pl,eurosport.pl,tvn.pl##div.ad.flex-col
+empik.com##.search-gam-banner
+euronews.com##.tc-listing__native
+!
+! --- kafle sponsorowane
+ofeminin.pl,noizz.pl,plejada.pl,medonet.pl,onet.pl,businessinsider.com.pl,komputerswiat.pl,fakt.pl##.gridItem:has(> a.isSponsored)
+ofeminin.pl,noizz.pl,plejada.pl,medonet.pl,onet.pl,businessinsider.com.pl,komputerswiat.pl,fakt.pl##a.listItem.isSponsored
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.onet.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl##.ods-o-card:has(:has-text(/^\s*Materiał promocyjny\s*$/i))
+rp.pl,parkiet.com##.grid > div:has(span.category:has-text(/^\s*Materiał (Partnera|Promocyjny)\s*$/i))
+parkiet.com##li:has(> article.card:has-text(/Materiał Promocyjny/i))
+press.pl##.post_col:has(:has-text(/^\s*Materiał partnera\s*$/i))
+polityka.pl##article.cg_section_list_article:has(:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+!
+! ===== 3.34: puste ramki po zablokowanych reklamach i ostatnie kafle sponsorowane (przegląd 72 serwisów) =====
+! Pepper i siostrzane serwisy: szare pola "Reklama / Zgłoś", rząd sponsorów
+pepper.pl,mydealz.de,hotukdeals.com,dealabs.com,chollometro.com,pepper.it,nl.pepper.com,preisjaeger.at,promodescuentos.com##[data-t="bannerAd"]
+pepper.pl,mydealz.de,hotukdeals.com,dealabs.com,chollometro.com,pepper.it,nl.pepper.com,preisjaeger.at,promodescuentos.com###leftStickyAdSlotPortal
+pepper.pl,mydealz.de,hotukdeals.com,dealabs.com,chollometro.com,pepper.it,nl.pepper.com,preisjaeger.at,promodescuentos.com##.slot-sticky[slot-name]
+pepper.pl,mydealz.de,hotukdeals.com,dealabs.com,chollometro.com,pepper.it,nl.pepper.com,preisjaeger.at,promodescuentos.com##[data-t="merchantSponsorship"]
+! Onet i serwisy Ringier Axel Springer
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##[class*="AdSlotPlaceholder_placeholder"]
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##aside.ods-ads__ad-space
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##[class*="ods-ads__floating-group__slot-container"]
+fakt.pl##.list-item:has(> .item_promo-sign)
+fakt.pl###bottom-anchor-slot-wrapper
+! Interia
+interia.pl,pomponik.pl,smaker.pl,deccoria.pl,styl.pl,bryk.pl##.ad-container
+interia.pl,pomponik.pl,smaker.pl,deccoria.pl,styl.pl,bryk.pl##.ids-ads-base
+interia.pl,pomponik.pl,smaker.pl,deccoria.pl,styl.pl,bryk.pl###sponsCont
+! Agora
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.aside-column--with-ad
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##section.sponsored_article
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.DFP-premiumBoardReservedPlace
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl###DFP_PREMIUMBOARD
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li.banEntry
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##article.tile:has(.tile__signature--partner-name:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.news-box-popular__item:has([class*="business-type-label"]:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+! rp.pl: pusty pas reklamy (120 px) nad logo; zapas miejsca pod nagłówkiem skracamy tylko na szerokim ekranie
+rp.pl##.headerTopBarAdvert
+rp.pl##header.headerWrapper:style(height: auto !important; min-height: 0 !important)
+rp.pl##.header--spacer:style(margin-bottom: clamp(-120px, (1024px - 100vw) * 200, 0px) !important)
+! pozostałe serwisy: puste ramki
+kwejk.pl##[data-id^="media-rectangle"]
+gry-online.pl##aside.ad
+gry-online.pl###billboard-top-cnt
+flashscore.pl,flashscore.com###rc-top
+trojmiasto.pl##.gridItem--adv
+aniagotuje.pl##.res-col.ad1
+aniagotuje.pl##.res-col.ad2
+ithardware.pl##[id^="t_ads_banner"]
+bankier.pl##.n2b-ad-container
+kozaczek.pl##.nmw-billboard-strip
+weszlo.com##.re-box-wrap
+meteo.pl##[id^="meteo-icm-desktop-banner"]
+tvp.info##section#wallpaper.screening
+wykop.pl##.pub-slot-wrapper
+joemonster.org##.sky-wrapper
+joemonster.org###middleRect
+joemonster.org###bottomRect
+imdb.com##.nas-slot
+transfermarkt.pl,transfermarkt.com,transfermarkt.de###home-rectangle-spotlight
+naszemiasto.pl##.componentsPromotionsOffers
+gsmmaniak.pl##.mainwrap > div:has-text(/^\s*reklama\s*$/i)
+! pozostałe serwisy: kafle z artykułami sponsorowanymi
+kozaczek.pl##article.grid-item:has(.sponsored-label)
+telepolis.pl##a.teaser:has(.teaser__content__top__label:has-text(/^\s*Sponsorowane\s*$/i))
+antyweb.pl##article:has(span.uppercase:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+gloswielkopolski.pl,naszemiasto.pl,dziennikzachodni.pl,gazetakrakowska.pl,dzienniklodzki.pl,dziennikbaltycki.pl,expressilustrowany.pl,pomorska.pl,nowiny24.pl,poranny.pl,wspolczesna.pl,echodnia.eu,gs24.pl,gk24.pl,nto.pl,kurierlubelski.pl,gazetawroclawska.pl##[class*="atomsTileArticle"][id]:has(.atomsTileCategory:has-text(/^\s*(Materiał promocyjny|Artykuł sponsorowany)\s*$/i))
+radiozet.pl,antyradio.pl,meloradio.pl##.box__item:has(.sponsor-text-label)
+tvn24.pl##article.SectionTeaserCard:has(span:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+tvn24.pl##.SectionTeaser:has(span:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+tvn24.pl##section[part~="SectionMultiTeaser--withSponsor"]:has(span:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+wyborcza.pl##.hp-locale__main__item:has(p.index--tag-business:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+
+! --- 3.36: kafle sponsorowane rozpoznawane po kodzie strony (zwykły CSS od pierwszej klatki; reguły po napisie zostają jako zapas)
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##.ods-c-card-wrapper:has([data-template-promo="true"])
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##.ods-o-card:has(> [data-template-promo="true"])
+! cały blok złożony z samych kafli promocyjnych (zostawał pusty nagłówek)
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##.ods-x-editorial-block:has(.ods-o-card > [data-template-promo="true"]):not(:has(.ods-o-card > :first-child:not([data-template-promo="true"])))
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li:has(.index--tag-business)
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.hp-locale__main__item:has(.index--tag-business)
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##article.tile:has(.tile__signature--partner-name:has-text(/^\s*(reklama\s.+|oferty avanti24)\s*$/i))
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li.entry:has(.business_label:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##a.slot.sponsored
+rp.pl##[data-gtm-placement^="type:sale"]
+gazetaprawna.pl,infor.pl,forsal.pl##article:has(div.uppercase:has-text(/^\s*Artykuł (sponsorowany|partnerski)\s*$/i))
+! --- 3.36: money.pl – promowane oferty finansowe na stronie głównej (ramka direct.money.pl/promoted-offers)
+money.pl##.money-ecommerce-container
+money.pl##iframe[src*="/promoted-offers"]
+! --- 3.36: puste ramki, w których napis „REKLAMA” dodaje sam CSS strony (szukanie po tekście ich nie widzi)
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##ad-default.ods-ads__ph
+onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##.ods-g-cspan-8:has(> ad-default):not(:has(> :not(ad-default)))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_top_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_side_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_inside_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##section:has(> #hook_box_topboard):not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##section:has(> .zpr_combo):not(:has(p, h2, h3, article))
+! --- 3.38 (23.12.2026, własne pomiary 50 polskich stron): kafle z etykietą reklamową, które jeszcze zostawały
+! interia.pl: czarne okienko "Reklama" w kaflu z filmem – na czas reklamy widać zdjęcie kafla, film działa po kliknięciu
+interia.pl##.video-tile-anchor > .video-container:has(.video-js.vjs-ad):style(opacity: 0 !important)
+gazeta.pl##.salesModule__wrapper
+gazeta.pl##section.c-section--publio-gallery:has(> .businessType__label--sticky)
+wyborcza.pl##.hp-biz__main__item:has(.index--tag-business)
+wyborcza.pl##section.variant_mp:has(> h3:has-text(/^\s*Materiały promocyjne\s*$/i))
+polityka.pl##article.cg_section_list_article:has(.cg_author:has-text(/^\s*(Materiał promocyjny|Artykuł sponsorowany)/i))
+autocentrum.pl##li:has(> a > h3 > span:has-text(/^\s*Materiał sponsorowany\s*$/i))
+dziennik.pl##a.group:has(div:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+national-geographic.pl,kobieta.pl##.publisher-carousel__slide:has(.isCooperationAds)
+national-geographic.pl##h3.header-label:has-text(/^\s*MATERIAŁY PROMOCYJNE\s*$/i)
+kobieta.pl##h2.heading-03:has-text(/^\s*Promocja\s*$/i)
+autocentrum.pl##[id^="bans_"]:has(> iframe[id^="displayFrame_"])
+tabletowo.pl##article:has(.sponsored-label)
+focus.pl##article[class*="fc-Card"]:has(.fc-CategoryBadgeList span:has-text(/^\s*Materiał promocyjny\s*$/i))
+! --- 3.42 (25.12.2026): strumyk.cv – skrypt reklam wczytywany przy każdym wejściu (pozostałe sieci reklam blokują już listy)
+||cautiousfloor.com^$third-party

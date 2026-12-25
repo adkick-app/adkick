@@ -1,0 +1,62 @@
+/* Ukrywanie elementów reklamowych */
+#player-ads, #masthead-ad, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer,
+ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-promoted-sparkles-web-renderer,
+ytd-display-ad-renderer, ytd-companion-slot-renderer, ytd-action-companion-ad-renderer,
+.ytp-ad-overlay-container, .ytp-ad-module, .ytp-paid-content-overlay,
+ytd-merch-shelf-renderer, ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+#panels ytd-ads-engagement-panel-content-renderer,
+ytd-enforcement-message-view-model, ytd-ad-slot-renderer, ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer),
+ytd-reel-video-renderer:has(ytd-ad-slot-renderer), .ytp-ad-player-overlay-layout, .ytp-ad-action-interstitial { display: none !important; }
+/* Okienko anty-adblock razem z ramką i przyciemnieniem – niewidoczne od pierwszej klatki (content.js je usuwa i wznawia film) */
+tp-yt-paper-dialog:has(ytd-enforcement-message-view-model), ytd-popup-container:has(ytd-enforcement-message-view-model),
+body:has(ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop { display: none !important; }
+
+/* Mniej pobierania: wyłączone animowane podglądy po najechaniu na miniaturę */
+ytd-moving-thumbnail-renderer, #mouseover-overlay { display: none !important; }
+/* …i bez odtwarzania podglądu filmu po najechaniu (content.js zatrzymuje jego pobieranie) */
+html:not(.ytx-nocss) ytd-video-preview, html:not(.ytx-nocss) #video-preview { display: none !important; }
+
+/* Lżejsza strona: bez trybu ambient (ciągłe renderowanie tła z wideo) */
+html:not(.ytx-nocss) #cinematics, html:not(.ytx-nocss) #cinematics-container { display: none !important; }
+
+/* Szybsze przewijanie: elementy poza ekranem nie są renderowane */
+html:not(.ytx-nocss) ytd-comment-thread-renderer, html:not(.ytx-nocss) ytd-compact-video-renderer, html:not(.ytx-nocss) ytd-rich-item-renderer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+/* Słaby komputer (quality.js: data-adk-lite = 1, 2, 3): procesor i karta zostają dla filmu – bez rozmyć, cieni,
+   animacji i pasków ładowania, a lista obok filmu i komentarze rysowane dopiero, gdy je widać. Nic nie znika ze strony. */
+html[data-adk-lite] #related yt-lockup-view-model, html[data-adk-lite] #related ytd-item-section-renderer, html[data-adk-lite] ytd-comments#comments {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+html[data-adk-lite] *, html[data-adk-lite] *::before, html[data-adk-lite] *::after {
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+html[data-adk-lite] :is(ytd-masthead, ytd-guide-renderer, ytd-rich-item-renderer, yt-lockup-view-model, ytd-compact-video-renderer, ytd-watch-metadata, ytd-comments, yt-touch-feedback-shape, yt-interaction, ytd-thumbnail, yt-thumbnail-view-model, yt-chip-cloud-chip-renderer),
+html[data-adk-lite] :is(ytd-masthead, ytd-guide-renderer, ytd-rich-item-renderer, yt-lockup-view-model, ytd-compact-video-renderer, ytd-watch-metadata, ytd-comments, yt-touch-feedback-shape, yt-interaction, ytd-thumbnail, yt-thumbnail-view-model, yt-chip-cloud-chip-renderer) * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Zaokrąglone rogi i cienie na filmie zmuszają kartę do sklejania każdej klatki ze stroną; bez nich obraz idzie wprost na ekran */
+html[data-adk-lite] :is(#player, #player-container, #player-container-inner, #player-container-outer, #full-bleed-container, #player-full-bleed-container, ytd-player, #ytd-player, #movie_player, .html5-video-container, .html5-main-video) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  filter: none !important;
+}
+html[data-adk-lite] :is(ytd-playlist-panel-renderer #items, #secondary #related, ytd-watch-next-secondary-results-renderer) { contain: layout style; }
+/* Stopień 3 (gubi klatki mimo lżejszej strony i kodeka): odtwarzacz bez nakładek rysowanych na filmie */
+html[data-adk-lite="3"] :is(.ytp-gradient-top, .ytp-gradient-bottom, .ytp-ce-element, .ytp-cards-teaser, .ytp-cards-button, .iv-branding, .annotation, .ytp-fullerscreen-edu-button, .ytp-heat-map-container, .ytp-bezel-text-wrapper, .ytp-bezel) { display: none !important; }
+html[data-adk-lite="3"] #movie_player *, html[data-adk-lite="3"] #movie_player *::before { transition: none !important; animation: none !important; box-shadow: none !important; }
+
+/* Kółko buforowania dopiero po 2,5 s czekania (wtedy naprawdę coś stoi): doczytanie po starcie i przeskoku nie miga na filmie */
+.ytp-spinner { animation: adk-spinner 0s linear 2.5s both; }
+@keyframes adk-spinner { from { opacity: 0; } to { opacity: 1; } }
+
+/* Bez miniodtwarzacza w rogu ekranu (film zamykany przy wyjściu z niego) i bez jego przycisku */
+ytd-app[miniplayer-is-active] ytd-miniplayer { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+.ytp-miniplayer-button { display: none !important; }
