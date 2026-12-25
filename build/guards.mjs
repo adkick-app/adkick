@@ -204,7 +204,9 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   if (rd("site-static/interia.pl.css") || rd("cosmetic-hosts.json")) check(/video-tile-anchor/.test(rd("site-static/interia.pl.css") + rd("cosmetic-hosts.json") + rd("cosmetic-proc.json")) && /isCooperationAds/.test(rd("site-static/kobieta.pl.css") + rd("cosmetic-hosts.json") + rd("cosmetic-proc.json")), "własne reguły dla polskich stron (interia.pl, kobieta.pl) nie trafiły do wtyczki (wersja 3.38)");
   // 3.23: lista Petera Lowe'a (McRae GPL – zakaz zarabiania) usunięta na życzenie użytkownika – nie może wrócić
   check(!(man.declarative_net_request?.rule_resources || []).some((r) => /pgl/i.test(r.id + r.path)) && !/McRae|pgl\.yoyo/i.test(rd("licencje.html")), "lista Petera Lowe'a (pgl) wróciła do wtyczki – jej licencja zabrania zarabiania (wersja 3.23)");
-  check(!/youtube|wp\.pl|onet/i.test(man.description || ""), "manifest: opis wtyczki ma być ogólny, bez nazw serwisów (wersja 3.22)");
+  const opisy = ["pl", "en"].map((j) => { try { return JSON.parse(rd("_locales/" + j + "/messages.json")).opis.message; } catch (_) { return ""; } });
+  check(man.description === "__MSG_opis__" && man.default_locale === "en" && opisy.every((o) => o.length > 20 && o.length <= 132), "manifest: brak opisu po polsku albo po angielsku (wersja 3.44)");
+  check(!/youtube|wp\.pl|onet/i.test(opisy.join(" ")), "manifest: opis wtyczki ma być ogólny, bez nazw serwisów (wersja 3.22)");
   check(/requestAnimationFrame\(fastAdded\)/.test(speed), "speed.js: etykiety Reklama sprawdzane dopiero w wolnej chwili (wersja 3.10)");
   // 3.11: reguły "www.<strona>" nie mogą trafić na poddomeny (3.10: puste artykuły na kobieta.wp.pl, informacje.wp.pl…)
   const wide = rd("site-static/wp.pl.css");
@@ -236,6 +238,26 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.43: pierwsza instalacja z GitHub Releases (licznik pobrań) – tylko z sumą kontrolną i z zapasem ze strony; aktualizacje bez zmian
   const ins = fs.readFileSync(new URL("../install/zainstaluj.ps1", import.meta.url), "utf8"), akt = fs.readFileSync(new URL("../install/aktualizuj.ps1", import.meta.url), "utf8");
   check(/-eq '__SHA_AKT__'/.test(ins) && /if \(-not \$mam\) \{ Invoke-WebRequest "\$Base\/aktualizuj\.ps1"/.test(ins) && !/releases\//.test(akt) && /__REPO__\/releases\/latest\/download\/adkick-firefox\.xpi/.test(strona), "instalator: pobieranie z GitHub Releases bez sumy kontrolnej albo bez zapasu (wersja 3.43)");
+  // 3.44: wersja angielska – każdy polski napis ma parę, a strony i pliki licencji mają te same linki
+  const oknoH = rd("popup.html").replace(/^[\s\S]*<body>/, "").replace(/<script[\s\S]*/, "");
+  const bezPary = [...oknoH.matchAll(/<(\w+)([^>]*)>([^<]*\p{L}{3,}[^<]*)/gu)].filter((m) => !/data-en="[^"]+"/.test(m[2]) && m[3].trim() !== "AdKick").map((m) => m[3].trim());
+  const bezEtykiety = [...oknoH.matchAll(/<[^>]*\s(?:aria-label|title)="[^>]*>/g)].filter((m) => !/data-en-(label|title)="/.test(m[0])).map((m) => m[0].slice(0, 60));
+  const bezL = (kod) => { // kod bez wywołań L("polski", "angielski") i bez komentarzy
+    let w = "", i = 0;
+    const tekst = () => { const q = kod[i], p = i++; while (i < kod.length && kod[i] !== q) i += kod[i] === "\\" ? 2 : 1; return kod.slice(p, ++i); };
+    while (i < kod.length) {
+      if (kod.startsWith("//", i) && /[\s;{}]/.test(kod[i - 1] || " ")) { while (i < kod.length && kod[i] !== "\n") i++; continue; }
+      if (/^L\(/.test(kod.slice(i, i + 2)) && !/[\w$.]/.test(kod[i - 1] || " ")) { let n = 1; i += 2; while (n && i < kod.length) { if (/["'`]/.test(kod[i])) { tekst(); continue; } n += kod[i] === "(" ? 1 : kod[i] === ")" ? -1 : 0; i++; } continue; }
+      if (/["'`]/.test(kod[i])) { w += tekst(); continue; }
+      w += kod[i++];
+    }
+    return w;
+  };
+  const kodBezPary = ["popup.js", "picker.js"].flatMap((f) => bezL(rd(f)).match(/[^\n]*[ąćęłńóśźż][^\n]*/gi) || []);
+  check(!bezPary.length && !bezEtykiety.length && !kodBezPary.length, "okienko: napis bez angielskiej wersji (3.44): " + [...bezPary, ...bezEtykiety, ...kodBezPary].slice(0, 3).join(" | ").slice(0, 300));
+  const linki = (s) => [...s.matchAll(/href="([^"#]+)"/g)].map((m) => m[1].replace(/^\.\.\//, "").replace("install.ps1", "zainstaluj.ps1")).filter((u) => !/^(en\/|\?pl)$/.test(u)).sort().join();
+  const strEn = fs.readFileSync(new URL("../site-src/en.html", import.meta.url), "utf8");
+  check(linki(strona) === linki(strEn) && linki(rd("licencje.html")) === linki(rd("licenses.html")) && /do not unlock anything/.test(strEn) && /id="dane"/.test(strEn) && /id="wsparcie"/.test(strEn), "strona albo licencje: wersja angielska ma inne linki niż polska (wersja 3.44)");
   // 3.9: ręczne ukrywanie elementów
   check(/adkPicker/.test(rd("picker.js")) && /__adkUserCss/.test(rd("cosmetic.js")) && /picker\.js/.test(rd("popup.js")), "brak ręcznego ukrywania elementów (wersja 3.9)");
   // 3.40: strona otwarta razem z przeglądarką albo podczas przeładowania wtyczki zostawała bez ochrony („na wp.pl znowu reklamy na cały ekran”)

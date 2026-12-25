@@ -8,6 +8,13 @@
 <link rel="apple-touch-icon" href="icons/128.png">
 <title>AdKick – darmowa wtyczka blokująca reklamy</title>
 <meta name="description" content="Darmowa, otwarta wtyczka do Chrome, Edge i Firefoksa: blokuje reklamy i elementy śledzące na stronach internetowych oraz przyspiesza ich wczytywanie.">
+<link rel="alternate" hreflang="pl" href="__PAGES__/">
+<link rel="alternate" hreflang="en" href="__PAGES__/en/">
+<link rel="alternate" hreflang="x-default" href="__PAGES__/en/">
+<script>
+  // Język: kto nie ma polskiego na liście języków przeglądarki, trafia na wersję angielską. „?pl” (link „Polski”) zostaje przy polskiej; roboty wyszukiwarek też.
+  if (location.search !== "?pl" && !/bot|crawl|spider|slurp/i.test(navigator.userAgent) && !(navigator.languages || [navigator.language]).some((l) => /^pl\b/i.test(l))) location.replace("en/" + location.hash);
+</script>
 <style>
   :root { --bg:#16171a; --panel:#1f2125; --fg:#eceae4; --mut:#a3a19b; --line:#2e3036; --acc:#d4a843; --ok:#6bbf7a; }
   @media (prefers-color-scheme: light) { :root { --bg:#f6f4ef; --panel:#fff; --fg:#1c1c1c; --mut:#5d5b56; --line:#e3e0d8; } }
@@ -31,10 +38,12 @@
   #wsparcie p:last-child { margin-bottom:0; }
   .mut { color:var(--mut); font-size:14px; }
   ul.feat { padding-left:20px; margin:0; } ul.feat li + li { margin-top:4px; }
+  .jezyk { float:right; font-size:14px; margin-top:6px; }
 </style>
 </head>
 <body>
 <main>
+  <a class="jezyk" href="en/" lang="en" hreflang="en">English</a>
   <h1><img src="logo.svg" width="56" height="56" alt="">Ad<span>Kick</span></h1>
   <p class="lead">Darmowa, otwarta wtyczka: blokuje reklamy i elementy śledzące na stronach internetowych oraz przyspiesza ich wczytywanie. Filtry aktualizują się same.</p>
   <div class="status"><span class="dot"></span><span id="st">Wersja __VERSION__</span></div>

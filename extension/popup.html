@@ -56,66 +56,66 @@
 </style>
 </head>
 <body>
-  <header><img src="icons/64.png" width="32" height="32" alt=""><div><h1>AdKick</h1><div id="site">–</div></div><button id="wspLink" title="Dobrowolna wpłata na rozwój AdKick"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 21s-8.5-5.3-10.4-10.2C.2 7 2.600 3.500 6.200 3.500c2.400 0 4.300 1.300 5.800 3.400 1.500-2.100 3.400-3.400 5.800-3.400 3.600 0 6 3.500 4.600 7.300C20.500 15.700 12 21 12 21z"/></svg>Wesprzyj</button></header>
+  <header><img src="icons/64.png" width="32" height="32" alt=""><div><h1>AdKick</h1><div id="site">–</div></div><button id="wspLink" title="Dobrowolna wpłata na rozwój AdKick" data-en-title="Voluntary donation to keep AdKick improving"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 21s-8.5-5.3-10.4-10.2C.2 7 2.600 3.500 6.200 3.500c2.400 0 4.300 1.300 5.800 3.400 1.500-2.100 3.400-3.400 5.800-3.400 3.600 0 6 3.500 4.600 7.300C20.500 15.700 12 21 12 21z"/></svg><span data-en="Support">Wesprzyj</span></button></header>
   <div id="wsp" hidden>
-    <b>Pamiętasz jeszcze reklamy?</b>
-    <p>No właśnie. Żeby tak zostało, AdKick trzeba ciągle poprawiać. Każda wpłata, nawet mała, w&nbsp;tym pomaga.</p>
-    <div><button class="act" id="wspGo">Pomagam</button><button class="act alt" id="wspX">Nie teraz</button></div>
+    <b data-en="Remember ads?">Pamiętasz jeszcze reklamy?</b>
+    <p data-en="Didn't think so. Keeping it that way takes constant work on AdKick. Every donation helps, even a small one.">No właśnie. Żeby tak zostało, AdKick trzeba ciągle poprawiać. Każda wpłata, nawet mała, w&nbsp;tym pomaga.</p>
+    <div><button class="act" id="wspGo" data-en="I'll help">Pomagam</button><button class="act alt" id="wspX" data-en="Not now">Nie teraz</button></div>
   </div>
-  <div class="count" id="countRow"><span id="n">0</span><span>zablokowanych zapytań na tej karcie<small id="speed" hidden></small></span></div>
+  <div class="count" id="countRow"><span id="n">0</span><span><span data-en="requests blocked in this tab">zablokowanych zapytań na tej karcie</span><small id="speed" hidden></small></span></div>
   <div class="row">
-    <div><span>Blokuj na tej stronie</span><small id="siteHint">Wyłącz, jeśli strona źle działa</small></div>
-    <button class="sw" id="here" role="switch" aria-checked="true" aria-label="Blokuj na tej stronie"></button>
+    <div><span data-en="Block on this site">Blokuj na tej stronie</span><small id="siteHint" data-en="Turn off if the site misbehaves">Wyłącz, jeśli strona źle działa</small></div>
+    <button class="sw" id="here" role="switch" aria-checked="true" aria-label="Blokuj na tej stronie" data-en-label="Block on this site"></button>
   </div>
   <div class="row" id="pickRow">
-    <div><span>Została reklama?</span><small id="pickHint">Wskaż ją, a zniknie na stałe</small></div>
-    <button class="act" id="pick">Ukryj element</button>
+    <div><span data-en="Still see an ad?">Została reklama?</span><small id="pickHint" data-en="Click it and it stays gone">Wskaż ją, a zniknie na stałe</small></div>
+    <button class="act" id="pick" data-en="Hide element">Ukryj element</button>
   </div>
   <div class="row" id="userRow" hidden>
-    <div><span id="userN"></span><small>Ukryte przez Ciebie na tej stronie</small></div>
-    <div class="acts"><button class="act alt" id="undo">Cofnij ostatni</button><button class="act alt" id="undoAll">Przywróć wszystko</button></div>
+    <div><span id="userN"></span><small data-en="Hidden by you on this site">Ukryte przez Ciebie na tej stronie</small></div>
+    <div class="acts"><button class="act alt" id="undo" data-en="Undo last">Cofnij ostatni</button><button class="act alt" id="undoAll" data-en="Restore all">Przywróć wszystko</button></div>
   </div>
   <div class="row">
-    <div><span>Blokowanie wszędzie</span><small>Główny wyłącznik</small></div>
-    <button class="sw" id="all" role="switch" aria-checked="true" aria-label="Blokowanie wszędzie"></button>
+    <div><span data-en="Block everywhere">Blokowanie wszędzie</span><small data-en="Main switch">Główny wyłącznik</small></div>
+    <button class="sw" id="all" role="switch" aria-checked="true" aria-label="Blokowanie wszędzie" data-en-label="Block everywhere"></button>
   </div>
   <details id="extras">
-    <summary>Dodatkowe funkcje i zgłaszanie błędów</summary>
+    <summary data-en="Extra features and problem reports">Dodatkowe funkcje i zgłaszanie błędów</summary>
     <div class="row">
-      <div><span>Coś działa źle?</span><small id="repHint">Skopiuj raport i wklej go w zgłoszeniu</small></div>
-      <button class="act alt" id="report">Kopiuj raport</button>
+      <div><span data-en="Something not working?">Coś działa źle?</span><small id="repHint" data-en="Copy a report and paste it into your message">Skopiuj raport i wklej go w zgłoszeniu</small></div>
+      <button class="act alt" id="report" data-en="Copy report">Kopiuj raport</button>
     </div>
     <div class="row">
-      <div><span>Linki bez pośrednika</span><small>Wyniki wyszukiwania i linki z serwisów społecznościowych otwierają się od razu, bez zliczania kliknięć</small></div>
-      <button class="sw" data-feat="links" role="switch" aria-checked="true" aria-label="Linki bez pośrednika"></button>
+      <div><span data-en="Direct links">Linki bez pośrednika</span><small data-en="Search results and social media links open straight away, without click tracking">Wyniki wyszukiwania i linki z serwisów społecznościowych otwierają się od razu, bez zliczania kliknięć</small></div>
+      <button class="sw" data-feat="links" role="switch" aria-checked="true" aria-label="Linki bez pośrednika" data-en-label="Direct links"></button>
     </div>
     <div class="row">
-      <div><span>Ciche pytania stron</span><small>Strony nie wyświetlają próśb o powiadomienia i lokalizację</small></div>
-      <button class="sw" data-feat="asks" role="switch" aria-checked="true" aria-label="Ciche pytania stron"></button>
+      <div><span data-en="Quiet websites">Ciche pytania stron</span><small data-en="Sites cannot ask for notifications or your location">Strony nie wyświetlają próśb o powiadomienia i lokalizację</small></div>
+      <button class="sw" data-feat="asks" role="switch" aria-checked="true" aria-label="Ciche pytania stron" data-en-label="Quiet websites"></button>
     </div>
     <div class="row">
-      <div><span>Szybsze otwieranie linków</span><small>Strona wczytuje się już po najechaniu na link</small></div>
-      <button class="sw" data-feat="prefetch" role="switch" aria-checked="true" aria-label="Szybsze otwieranie linków"></button>
+      <div><span data-en="Faster links">Szybsze otwieranie linków</span><small data-en="A page starts loading when you point at its link">Strona wczytuje się już po najechaniu na link</small></div>
+      <button class="sw" data-feat="prefetch" role="switch" aria-checked="true" aria-label="Szybsze otwieranie linków" data-en-label="Faster links"></button>
     </div>
     <div class="row">
-      <div><span>Filmy w najwyższej jakości</span><small>Odtwarzacz od razu wybiera najlepszą dostępną jakość</small></div>
-      <button class="sw" data-feat="ytq" role="switch" aria-checked="true" aria-label="Filmy w najwyższej jakości"></button>
+      <div><span data-en="Best video quality">Filmy w najwyższej jakości</span><small data-en="The player picks the best available quality right away">Odtwarzacz od razu wybiera najlepszą dostępną jakość</small></div>
+      <button class="sw" data-feat="ytq" role="switch" aria-checked="true" aria-label="Filmy w najwyższej jakości" data-en-label="Best video quality"></button>
     </div>
     <div class="row">
-      <div><span>Filmy z pełną głośnością</span><small>Każdy film startuje z dźwiękiem na 100%</small></div>
-      <button class="sw" data-feat="ytsound" role="switch" aria-checked="true" aria-label="Filmy z pełną głośnością"></button>
+      <div><span data-en="Videos at full volume">Filmy z pełną głośnością</span><small data-en="Every video starts with sound at 100%">Każdy film startuje z dźwiękiem na 100%</small></div>
+      <button class="sw" data-feat="ytsound" role="switch" aria-checked="true" aria-label="Filmy z pełną głośnością" data-en-label="Videos at full volume"></button>
     </div>
     <div class="row">
-      <div><span>Usypiaj nieużywane karty</span><small id="sleepHint">Zwalnia pamięć; karta wczyta się po kliknięciu</small></div>
-      <select id="sleep" aria-label="Usypiaj nieużywane karty po">
-        <option value="0">nigdy</option><option value="15">po 15 min</option><option value="30">po 30 min</option>
-        <option value="60">po 1 godz.</option><option value="120">po 2 godz.</option><option value="240">po 4 godz.</option>
+      <div><span data-en="Put unused tabs to sleep">Usypiaj nieużywane karty</span><small id="sleepHint" data-en="Frees memory; a tab reloads when you click it">Zwalnia pamięć; karta wczyta się po kliknięciu</small></div>
+      <select id="sleep" aria-label="Usypiaj nieużywane karty po" data-en-label="Put unused tabs to sleep after">
+        <option value="0" data-en="never">nigdy</option><option value="15" data-en="after 15 min">po 15 min</option><option value="30" data-en="after 30 min">po 30 min</option>
+        <option value="60" data-en="after 1 hour">po 1 godz.</option><option value="120" data-en="after 2 hours">po 2 godz.</option><option value="240" data-en="after 4 hours">po 4 godz.</option>
       </select>
     </div>
   </details>
-  <div id="health"><div id="hFilters">Filtry: –</div><div id="hYt" hidden></div></div>
-  <div id="about"><a href="#" id="lic">Licencje i informacje</a> · wtyczka nie zbiera i nie wysyła żadnych danych</div>
-  <div id="note">Zmiana zadziała po odświeżeniu strony.<br><button id="reload">Odśwież teraz</button></div>
+  <div id="health"><div id="hFilters" data-en="Filters: –">Filtry: –</div><div id="hYt" hidden></div></div>
+  <div id="about"><a href="#" id="lic" data-en="Licences and information">Licencje i informacje</a> · <span data-en="the add-on does not collect or send any data">wtyczka nie zbiera i nie wysyła żadnych danych</span></div>
+  <div id="note"><span data-en="The change takes effect after you reload the page.">Zmiana zadziała po odświeżeniu strony.</span><br><button id="reload" data-en="Reload now">Odśwież teraz</button></div>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -34,6 +34,7 @@ const COMMON = [
 ];
 const LIST = {
   chrome: [...COMMON,
+    ["polski i angielski", /^języki: OK/],
     ["ochrona przed oszustami", /^ochrona przed oszustami: OK/],
     ["karty otwarte przed wtyczką", /^karty otwarte przed wtyczką: OK/],
     ["blokowanie na onet.pl", /^https:\/\/www\.onet\.pl\/ \{.*"blocked":[1-9]/],

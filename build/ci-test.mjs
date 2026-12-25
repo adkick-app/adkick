@@ -151,6 +151,7 @@ async function gate(dir, part = "") {
       fails.push(...(await kartyTest(dir, 9332)));
       fails.push(...(await prefetchTest(c, await swSession(c, id))));
       fails.push(...(await pickTest(c, id)));
+      fails.push(...(await langTest(c, id)));
       // strony testowe: przynajmniej jedna musi mieć zablokowane zapytania (gdy któraś jest osiągalna)
       let reachable = 0, blocked = 0;
       for (const u of ["https://www.onet.pl/", "https://www.interia.pl/", "https://www.cnn.com/"]) {
@@ -611,12 +612,70 @@ async function pickTest(c, extId) {
   return fails;
 }
 
+// Język (3.44): polski, gdy jest na liście języków przeglądarki, inaczej angielski – okienko, ręczne ukrywanie i strona projektu.
+// ZRZUTY=<katalog> zapisuje obrazy okienka.
+async function langTest(c, extId) {
+  const http = await import("node:http"), zle = [], PLZ = /[ąćęłńóśźż]/i;
+  const str = (f) => fs.readFileSync(new URL("../site-src/" + f, import.meta.url), "utf8");
+  const srv = http.createServer((q, r) => {
+    const p = q.url.split("?")[0]; r.setHeader("Content-Type", "text/html; charset=utf-8");
+    r.statusCode = /^\/(|en\/|artykul)$/.test(p) ? 200 : 404;
+    r.end(p === "/" ? str("index.html") : p === "/en/" ? str("en.html") : p === "/artykul" ? "<!doctype html><title>x</title><main><p>" + "Lorem ipsum dolor sit amet. ".repeat(60) + "</p></main><div id=r style='width:300px;height:120px'>baner</div>" : "");
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const baza = "http://127.0.0.1:" + srv.address().port, ua = (await c.send("Browser.getVersion")).userAgent.replace("Headless", "");
+  const karta = async (url, jezyki, w = 1200, h = 900) => {
+    const { targetId } = await c.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId: s } = await c.send("Target.attachToTarget", { targetId, flatten: true });
+    await c.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: false }, s);
+    await c.send("Emulation.setUserAgentOverride", { userAgent: ua, acceptLanguage: jezyki }, s);
+    await c.send("Page.navigate", { url }, s); await sleep(1200);
+    return { s, targetId, koniec: () => c.send("Target.closeTarget", { targetId }).catch(() => {}) };
+  };
+  const popup = "chrome-extension://" + extId + "/popup.html", sw = await swSession(c, extId);
+  const przed = await evalIn(c, sw, "chrome.storage.local.get(['wspOd','wspCisza'])");
+  try {
+    await evalIn(c, sw, "chrome.storage.local.set({wspOd:Date.now()-4*864e5,wspCisza:0})");
+    for (const [jezyki, pl] of [["pl-PL,pl,en-US", 1], ["en-US,en", 0], ["de-DE,de", 0], ["en-GB,en,pl", 1]]) {
+      const ma = (w, co) => { if (!w) zle.push(jezyki + ": " + co); };
+      let k = await karta(popup, jezyki, 280, 600);
+      const o = await evalIn(c, k.s, `(async()=>{const q=document.getElementById('countRow');q.style.display='';document.getElementById('extras').open=false;const h=document.body.getBoundingClientRect().height;document.getElementById('extras').open=true;document.getElementById('report').click();for(let i=0;i<40&&!window.__adkReport;i++)await new Promise(r=>setTimeout(r,100));
+        const sz=[...document.querySelectorAll('button,.row')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim().slice(0,30));
+        return {l:navigator.languages.join(),lang:document.documentElement.lang,h,sz,wsp:!document.getElementById('wsp').hidden,t:document.body.innerText+' '+[...document.querySelectorAll('[aria-label],[title]')].map(e=>(e.getAttribute('aria-label')||'')+' '+e.title).join(' '),r:window.__adkReport||''}})()`);
+      ma(o.lang === (pl ? "pl" : "en"), "okienko w złym języku (" + o.lang + ", " + o.l + ")");
+      ma(pl ? /Blokuj na tej stronie/.test(o.t) && /Stan: /.test(o.r) : /Block on this site/.test(o.t) && /Status: /.test(o.r) && !PLZ.test(o.t + o.r), "okienko: zły albo mieszany tekst " + (o.t + o.r).split("\n").filter((x) => !pl && PLZ.test(x)).slice(0, 2).join(" | "));
+      ma(o.wsp && o.h <= (process.platform === "win32" ? 600 : 680), "okienko z prośbą ma " + Math.round(o.h) + " px (najwyżej 600)");
+      ma(process.platform !== "win32" || !o.sz.length, "napis się nie mieści: " + o.sz.join(" | "));
+      if (process.env.ZRZUTY) for (const [n, otw] of [["", false], ["-wiecej", true]]) {
+        await evalIn(c, k.s, "document.getElementById('extras').open=" + otw);
+        fs.writeFileSync(path.join(process.env.ZRZUTY, "okienko-" + jezyki.slice(0, 5) + n + ".png"), Buffer.from((await c.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: 280, height: await evalIn(c, k.s, "document.documentElement.scrollHeight"), scale: 1 } }, k.s)).data, "base64"));
+      }
+      await k.koniec();
+      k = await karta(baza + "/artykul", jezyki);
+      await evalIn(c, sw, `(async()=>{const [t]=(await chrome.tabs.query({})).filter(t=>(t.url||'').startsWith(${JSON.stringify(baza + "/artykul")}));await chrome.scripting.executeScript({target:{tabId:t.id},files:['guard.js','picker.js']})})()`);
+      await sleep(300);
+      const d = JSON.stringify((await c.send("DOM.getDocument", { depth: -1, pierce: true }, k.s)).root);
+      ma(pl ? /Najedź na reklamę/.test(d) && /"Zamknij"/.test(d) : /Point at an ad/.test(d) && /"Close"/.test(d) && !PLZ.test(d), "ręczne ukrywanie w złym języku");
+      await k.koniec();
+      for (const [adres, chce] of [["/#wsparcie", pl ? "/#wsparcie" : "/en/#wsparcie"], ["/?pl", "/?pl"], ["/en/", "/en/"]]) {
+        k = await karta(baza + adres, jezyki);
+        const u = await evalIn(c, k.s, "location.pathname+location.search+location.hash+' '+document.documentElement.lang");
+        ma(u === chce + (chce.startsWith("/en/") ? " en" : " pl"), "strona " + adres + " → " + u);
+        await k.koniec();
+      }
+    }
+  } catch (e) { zle.push("test przerwany: " + e.message.slice(0, 200)); }
+  finally { srv.close(); srv.closeAllConnections(); await evalIn(c, sw, `(async()=>{await chrome.storage.local.remove(['wspOd','wspCisza']);await chrome.storage.local.set(${JSON.stringify(przed)})})()`).catch(() => {}); }
+  console.log("języki: " + (zle.length ? "ŹLE " + zle.join(" | ") : "OK"));
+  return zle.map((x) => "języki: " + x);
+}
+
 // Okienko wtyczki: „Kopiuj raport” (3.14) zbiera wersję, sprzęt i stan.
 async function reportTest(c, extId) {
   const s = FF ? await c.extSession() : (await openPage(c, "chrome-extension://" + extId + "/popup.html", 1000)).sessionId;
   const t = await evalIn(c, s, "(async()=>{document.getElementById('report').click();for(let i=0;i<40&&!window.__adkReport;i++)await new Promise(r=>setTimeout(r,100));return (window.__adkReport||'')+'\\n['+document.getElementById('repHint').textContent+']'})()");
   console.log("raport z okienka:\n   " + t.split("\n").join("\n   "));
-  return /AdKick: 3\.\d+/.test(t) && /Komputer: \d/.test(t) && /Stan: włączona, zestawy reguł 1\d/.test(t) ? [] : ["okienko: raport niepełny"];
+  return /AdKick: 3\.\d+/.test(t) && /(Komputer|Computer): \d/.test(t) && /(Stan: włączona, zestawy reguł|Status: on, rulesets) 1\d/.test(t) ? [] : ["okienko: raport niepełny"];
 }
 
 // Ręczne ukrywanie nie może zepsuć strony (3.13): strona z typowymi nazwami wyglądu (Tailwind), oknem z blokadą
@@ -1170,6 +1229,11 @@ else if (mode === "first") { // pierwsza wizyta klatka po klatce: node ci-test.m
   for (const slow of [false, true]) f.push(...(await firstVisit(args[0], sites, slow, slow ? 9342 : 9341)));
   console.log(f.length ? "NIEUDANE: " + f.join(" | ") : "Pierwsza wizyta: OK");
   if (f.length) process.exit(1);
+}
+else if (mode === "jezyk") { // polski i angielski: node ci-test.mjs jezyk <ext>
+  const { proc, ws } = await launch(9338); const c = await connect(ws);
+  let f; try { const id = await loadExt(c, args[0]); await sleep(4000); f = await langTest(c, id); } finally { c.close(); proc.kill(); }
+  process.exit(f.length ? 1 : 0);
 }
 else if (mode === "pick") { // ręczne ukrywanie elementu: node ci-test.mjs pick <ext>
   const { proc, ws } = await launch(9339); const c = await connect(ws);

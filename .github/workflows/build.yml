@@ -273,8 +273,10 @@ jobs:
           cp install/aktualizuj.ps1 site/aktualizuj.ps1
           SHA_AKT=$(sha256sum site/aktualizuj.ps1 | cut -d' ' -f1)
           for f in zainstaluj odinstaluj; do sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__SHA_AKT__|$SHA_AKT|g" "install/$f.ps1" > "site/$f.ps1"; done
+          cp site/zainstaluj.ps1 site/install.ps1; cp site/odinstaluj.ps1 site/uninstall.ps1; mkdir -p site/en
           sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__VERSION__|$VER|g" site-src/index.html > site/index.html
-          if grep -nE '__[A-Z_]+__' site/*.ps1 site/index.html; then echo "niepodmieniony znacznik"; exit 1; fi
+          sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__VERSION__|$VER|g" site-src/en.html > site/en/index.html
+          if grep -nE '__[A-Z_]+__' site/*.ps1 site/index.html site/en/index.html; then echo "niepodmieniony znacznik"; exit 1; fi
           cp site-src/logo.svg site/ && cp -r extension/icons site/icons
           cp dist/chrome/update-check.json site/status.json
           cp build/kwarantanna.json site/kwarantanna.json
