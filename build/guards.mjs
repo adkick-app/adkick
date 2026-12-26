@@ -261,6 +261,9 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   check(linki(strona) === linki(strEn) && linki(rd("licencje.html")) === linki(rd("licenses.html")) && /do not unlock anything/.test(strEn) && /id="dane"/.test(strEn) && /id="wsparcie"/.test(strEn), "strona albo licencje: wersja angielska ma inne linki niż polska (wersja 3.44)");
   // 3.46: reklama wycieczki na Onecie bez napisu „Materiał promocyjny” i paski zakupowe na Fakcie, Interii i Gazecie
   if (rd("site-static/registry.json")) check(/article:has\(> a\[rel~="nofollow"\]\)/.test(rd("site-static/onet.pl.css")) && /shopping-offers/.test(rd("site-static/fakt.pl.css")) && /#oferty/.test(rd("site-static/interia.pl.css")) && /div\.newspapers/.test(rd("site-static/gazeta.pl.css")), "niepodpisane reklamy na Onecie albo bloki zakupowe znowu widoczne (wersja 3.46)");
+  // 3.47: kafle „Anzeige”/„Werbung” na portalach niemieckich i austriackich
+  if (rd("cosmetic-hosts.json")) { const kosm = rd("cosmetic-hosts.json") + rd("cosmetic-proc.json");
+    check(["BlockItem-Article-FixedTeaserSlot", "StageCarousel-Item--FixedTeaserSlot", "gpt__placeholder", "imgteaser__branding--img", "c-ad-container", "anzeige-flag", "Teaser_ad__"].every((k) => kosm.includes(k)), "kafle reklamowe na focus.de, krone.at albo innych portalach niemieckojęzycznych znowu widoczne (wersja 3.47)"); }
   // 3.45: listy innych krajów – wyłączone w manifeście, włączane wg języka przeglądarki, każda z podaną licencją
   { const bg = rd("background.js"), REG = JSON.parse(/const REGIONY = (\[.*\]);/.exec(bg)?.[1] || "[]"), rr = man.declarative_net_request?.rule_resources || [], wyl = rr.filter((r) => r.enabled === false).map((r) => r.id);
     check(/filter\(\(r\) => r\.enabled\)/.test(bg) && /feat\.region === false/.test(bg) && /data-feat="region"/.test(rd("popup.html")), "listy krajów włączane wszystkim albo bez wyłącznika (wersja 3.45)");

@@ -314,3 +314,25 @@ fakt.pl##section.shopping-offers
 interia.pl##div#oferty.section-oferty
 gazeta.pl##div.newspapers:has(> .businessType__label--sticky)
 wp.pl,money.pl,o2.pl,dobreprogramy.pl,abczdrowie.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl,benchmark.pl##.wp-teasers-grid > div:has(a.wp-tile-small span:has-text(/^\s*Mat(\.|eriał)\s*sponsorowany\s*$/i))
+! --- 3.47: kafle „Anzeige”/„Werbung” na portalach niemieckich i austriackich (własne pomiary, 26.12.2026)
+focus.de##article.BlockItem-Article-FixedTeaserSlot
+focus.de##article.StageCarousel-Item--FixedTeaserSlot
+krone.at##div.c_gpt-ad.gpt__placeholder
+! szary obrazek „Werbung” w miejscu reklamy – jedyny baner bez linku
+krone.at##div.c_bnr:has(> .b__imageBox > img)
+krone.at##div.box.c_anmod:has(.imgteaser__branding--img:has-text(/^\s*(Werbung|Bezahlte Anzeige)\s*$/i))
+krone.at##div.box.c_flexy-anmod:has(.imgteaser__branding--img:has-text(/^\s*(Werbung|Bezahlte Anzeige)\s*$/i))
+bild.de##section[data-block-id="bild-deals"]
+bild.de##div.mtl--ad-mark
+spiegel.de##div[data-area^="article_teaser>sponsored"]
+spiegel.de##div[data-target-id^="hp-topbox-"]:has([data-spm-label="ad"])
+welt.de##section.c-ad-container
+welt.de##section.c-tag-cloud-compact-stage:has(.c-tag-cloud-compact-stage__label)
+welt.de##.u-grid-item:has(article.is-advertorial):not(:has(h1))
+welt.de##.u-grid-item:has(.c-teaser__marker[data-pseudo-text="Anzeige"]):not(:has(h1))
+heute.at##div.gb-tlia:has(.anzeige-flag)
+oe24.at##a[class*="scheme-color"]:has(div.overline-xs:has-text(/^\s*Anzeige\s*$/i))
+oe24.at##div[data-testid="section-title"]:has(h2:has-text(/^\s*xxxlutz\s*$/i))
+stern.de##article.teaser:has(.teaser__ad-labels)
+stern.de##.widget-element:has(> .vergleichsinfo--anzeige)
+n-tv.de##article:has(span[class*="Teaser_ad__"]):not(:has(h1))
