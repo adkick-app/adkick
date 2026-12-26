@@ -1,6 +1,7 @@
 // Logo i zrzuty ekranu na stronie wtyczki w sklepie Mozilli (sklep nie bierze ich z paczki). Uruchamia sklep-obrazy.yml.
 //  node obrazy.mjs           próba: pokazuje podpisy i sprawdza klucz
 //  node obrazy.mjs wyslij    wgrywa logo i 4 zrzuty, potem kasuje poprzednie zrzuty
+//  node obrazy.mjs podpisy   poprawia tylko podpisy i kolejność zrzutów, które już są w sklepie
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { JEZYKI, teksty, SKLEP, BEZ_SKLEPU } from "../jezyki.mjs";
@@ -29,6 +30,11 @@ async function api(method, sciezka = "", body) {
 }
 const obraz = (pole, f) => { const d = new FormData(); d.append(pole, new Blob([fs.readFileSync(plik(f))], { type: "image/png" }), f.split("/").pop()); return d; };
 
+async function podpis(id, i, caption) {
+  const p = await api("PATCH", `previews/${id}/`, { caption, position: i });
+  console.log("zrzut", i + 1, "nr", id, "| kolejność", p.position, "| podpisy:", Object.keys(p.caption || {}).length);
+}
+
 const stan = await api("GET"), stare = stan.previews.map((p) => p.id);
 console.log("sklep:", stan.slug, stan.status, "| ikona:", stan.icon_url, "| zrzuty:", stare.length);
 if (wyslij) {
@@ -36,8 +42,11 @@ if (wyslij) {
   console.log("logo wgrane");
   for (const [i, caption] of podpisy.entries()) {
     const { id } = await api("POST", "previews/", obraz("image", `obrazy/${i + 1}.png`));
-    await api("PATCH", `previews/${id}/`, { caption, position: i });
-    console.log("zrzut", i + 1, "wgrany, nr", id);
+    await podpis(id, i, caption);
   }
   for (const id of stare) await api("DELETE", `previews/${id}/`);
+}
+if (process.argv[2] === "podpisy") {
+  for (const [i, id] of [...stare].sort((a, b) => a - b).entries()) if (podpisy[i]) await podpis(id, i, podpisy[i]);
+  console.log(JSON.stringify((await api("GET")).previews.map((p) => [p.id, p.position, Object.keys(p.caption || {}).length])));
 }

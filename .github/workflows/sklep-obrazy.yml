@@ -1,9 +1,9 @@
-# Logo i zrzuty ekranu na stronie wtyczki w sklepie Mozilli. Tylko ręcznie; bez „wyslij” to próba, która niczego nie zmienia.
+# Logo i zrzuty ekranu na stronie wtyczki w sklepie Mozilli. Tylko ręcznie; „proba” niczego nie zmienia.
 name: Sklep Mozilli – logo i zrzuty
 on:
   workflow_dispatch:
     inputs:
-      wyslij: { description: "Wgrać do sklepu (bez tego tylko próba)", type: boolean, default: false }
+      co: { description: "Co zrobić", type: choice, options: [proba, podpisy, wyslij], default: proba }
 permissions:
   contents: read
 concurrency: { group: sklep, cancel-in-progress: false }
@@ -17,7 +17,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - run: node build/podpis/obrazy.mjs ${{ inputs.wyslij && 'wyslij' || '' }}
+      - run: node build/podpis/obrazy.mjs ${{ inputs.co }}
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
