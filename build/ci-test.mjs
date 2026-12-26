@@ -627,6 +627,8 @@ async function krajeTest(ext, port) {
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   try {
     const id = await loadExt(c, dir), sw = await swSession(c, id);
+    // na wolnej maszynie proces w tle jest już widoczny, a przeglądarka nie dodała mu jeszcze obiektu chrome (26.12: „chrome is not defined”)
+    for (let i = 0; i < 40 && !(await evalIn(c, sw, "typeof chrome!=='undefined'&&!!chrome.declarativeNetRequest&&!!chrome.scripting")); i++) await sleep(250);
     const stan = async (co, chce) => {
       let x = {};
       for (let i = 0; i < 40; i++) {
