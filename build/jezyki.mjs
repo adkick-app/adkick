@@ -52,8 +52,8 @@ export function strona(j, { PAGES = "", REPO = "", VERSION = "" } = {}) {
 export const instalator = (j) => Object.entries(teksty(j)).filter(([k]) => instalatora(k)).map(([k, v]) => k + " = " + v).join("\n") + "\n";
 
 // Opis w sklepie Mozilli: te same teksty co na stronie (kody języków takie, jakich używa sklep)
-const SKLEP = { es: "es-ES", nb: "nb-NO", pt: "pt-PT", sv: "sv-SE" };
-const BEZ_SKLEPU = ["da", "et", "lt", "lv"]; // Mozilla odrzuca całe zgłoszenie („language code is invalid”), te osoby widzą opis angielski
+export const SKLEP = { es: "es-ES", nb: "nb-NO", pt: "pt-PT", sv: "sv-SE" };
+export const BEZ_SKLEPU = ["da", "et", "lt", "lv"]; // Mozilla odrzuca całe zgłoszenie („language code is invalid”), te osoby widzą opis angielski
 export function opisySklepu(s) {
   for (const j of JEZYKI.filter((x) => x !== "pl" && x !== "en" && !BEZ_SKLEPU.includes(x))) {
     const t = teksty(j), k = SKLEP[j] || j, czysty = (x) => x.replace(/\*\*|`/g, "").replace(/\[(.+?)\]/g, "$1");
