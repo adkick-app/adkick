@@ -748,6 +748,10 @@ async function reportTest(c, extId) {
   const s = FF ? await c.extSession() : (await openPage(c, "chrome-extension://" + extId + "/popup.html", 1000)).sessionId;
   const t = await evalIn(c, s, "(async()=>{document.getElementById('report').click();for(let i=0;i<40&&!window.__adkReport;i++)await new Promise(r=>setTimeout(r,100));return (window.__adkReport||'')+'\\n['+document.getElementById('repHint').textContent+']'})()");
   console.log("raport z okienka:\n   " + t.split("\n").join("\n   "));
+  // link „Oceń AdKick” (3.51): w Firefoksie widoczny, w Chrome tylko w wersji ze sklepu (testowa ma inny identyfikator)
+  const o = await evalIn(c, s, "(()=>{const x=document.getElementById('ocen');return JSON.stringify({jest:x.offsetWidth>0,t:x.textContent})})()");
+  console.log("link do oceny:", o);
+  if (JSON.parse(o).jest !== !!FF || !/AdKick/.test(o)) return ["okienko: link do oceny " + o];
   return /AdKick: 3\.\d+/.test(t) && /(Komputer|Computer): \d/.test(t) && /(Stan: włączona, zestawy reguł|Status: on, rulesets) 1\d/.test(t) ? [] : ["okienko: raport niepełny"];
 }
 

@@ -175,6 +175,11 @@ $("sleep").onchange = () => send({ type: "ytx-sleep-set", min: +$("sleep").value
   }
 })();
 $("lic").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL(L("licencje.html", "licenses.html")) }); window.close(); };
+// Ocena w sklepie (3.51): zwykły link, bez zachęt i bez pytania. Widać go tam, gdzie da się wystawić ocenę: w Firefoksie i w wersji ze sklepu Chrome.
+const OCENA = location.protocol === "moz-extension:" ? "https://addons.mozilla.org/firefox/addon/adkick/"
+  : chrome.runtime.id === "gklchdagcngogaafopembnioiheleppg" ? "https://chromewebstore.google.com/detail/gklchdagcngogaafopembnioiheleppg/reviews" : "";
+$("ocenT").hidden = !OCENA;
+$("ocen").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: OCENA }); window.close(); };
 // Dobrowolne wpłaty (3.39): zwykły link do strony AdKick, bez pobierania czegokolwiek z serwisu wpłat. Przycisk u góry jest zawsze,
 // prośba z uzasadnieniem po 3 dniach używania. „Nie teraz” chowa ją na 7 dni, przejście do wpłaty na 30 dni.
 const WSPARCIE = "https://adkick-app.github.io/adkick/" + (J === "pl" ? "?pl" : J + "/") + "#wsparcie"; // strona w tym samym języku co okienko

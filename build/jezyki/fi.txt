@@ -41,6 +41,7 @@ usypOpis = Vapauttaa muistia; välilehti latautuu napsautuksesta
 usypDzis = Tänään nukutetut välilehdet: $1 (latautuvat napsautuksesta)
 nigdy = ei koskaan
 licencje = Lisenssit ja tiedot
+ocen = Arvioi AdKick
 prywatnosc = laajennus ei kerää eikä lähetä mitään tietoja
 odswiezInfo = Muutos tulee voimaan, kun lataat sivun uudelleen.
 odswiez = Lataa uudelleen

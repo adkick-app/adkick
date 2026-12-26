@@ -33,7 +33,7 @@ Dodaj w repozytorium (Settings → Secrets and variables → Actions) sekrety `A
 Developer Hub → Manage API Keys). Bez nich publikowana jest tylko wersja niepodpisana (do testów).
 
 ## Sklep Mozilli (Firefox na komputerze i Androidzie)
-Zgłoszenie: Actions → „Sklep Mozilli” → Run workflow (`.github/workflows/sklep.yml`). Opis w sklepie: `build/podpis/sklep.json`.
+Nowa wersja idzie do sklepu sama raz w tygodniu, po komplecie testów Firefoksa (`.github/workflows/sklep.yml`); ręcznie: Actions → „Sklep Mozilli” → Run workflow. Logo, zrzuty i adres: `sklep-obrazy.yml`. Opis w sklepie: `build/podpis/sklep.json`.
 Paczka źródeł dla recenzenta zawiera użyte listy; wynik da się odtworzyć bajt w bajt bez sieci – patrz `build/podpis/REVIEWERS.md`.
 
 ## Licencja

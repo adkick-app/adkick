@@ -41,6 +41,7 @@ usypOpis = Memóriát szabadít fel; a lap kattintásra újratölt
 usypDzis = Ma elaltatott lapok: $1 (kattintásra újratöltenek)
 nigdy = soha
 licencje = Licencek és információk
+ocen = Az AdKick értékelése
 prywatnosc = a bővítmény nem gyűjt és nem küld adatokat
 odswiezInfo = A módosítás az oldal újratöltése után lép életbe.
 odswiez = Újratöltés most

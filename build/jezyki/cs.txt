@@ -41,6 +41,7 @@ usypOpis = Uvolní paměť; karta se načte po kliknutí
 usypDzis = Dnes uspané karty: $1 (načtou se po kliknutí)
 nigdy = nikdy
 licencje = Licence a informace
+ocen = Ohodnotit AdKick
 prywatnosc = doplněk neshromažďuje ani neodesílá žádná data
 odswiezInfo = Změna se projeví po obnovení stránky.
 odswiez = Obnovit teď

@@ -41,6 +41,7 @@ usypOpis = Bellek boşaltır; tıklayınca sekme yeniden yüklenir
 usypDzis = Bugün uyutulan sekmeler: $1 (tıklayınca yeniden yüklenir)
 nigdy = asla
 licencje = Lisanslar ve bilgiler
+ocen = AdKick'i değerlendir
 prywatnosc = eklenti hiçbir veri toplamaz ve göndermez
 odswiezInfo = Değişiklik, sayfa yenilendikten sonra geçerli olur.
 odswiez = Şimdi yenile

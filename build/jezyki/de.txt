@@ -41,6 +41,7 @@ usypOpis = Gibt Speicher frei; der Tab lädt beim Anklicken neu
 usypDzis = Heute schlafen gelegte Tabs: $1 (laden beim Anklicken neu)
 nigdy = nie
 licencje = Lizenzen und Informationen
+ocen = AdKick bewerten
 prywatnosc = die Erweiterung sammelt und sendet keine Daten
 odswiezInfo = Die Änderung wirkt nach dem Neuladen der Seite.
 odswiez = Jetzt neu laden

@@ -41,6 +41,7 @@ usypOpis = Libera memoria; la pestaña se recarga al hacer clic
 usypDzis = Pestañas suspendidas hoy: $1 (se recargan al hacer clic)
 nigdy = nunca
 licencje = Licencias e información
+ocen = Valorar AdKick
 prywatnosc = la extensión no recopila ni envía ningún dato
 odswiezInfo = El cambio se aplicará al recargar la página.
 odswiez = Recargar ahora

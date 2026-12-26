@@ -41,6 +41,7 @@ usypOpis = Frigör minne; fliken laddas om när du klickar
 usypDzis = Flikar som somnat i dag: $1 (laddas om när du klickar)
 nigdy = aldrig
 licencje = Licenser och information
+ocen = Betygsätt AdKick
 prywatnosc = tillägget samlar inte in eller skickar några data
 odswiezInfo = Ändringen gäller när du har laddat om sidan.
 odswiez = Ladda om nu

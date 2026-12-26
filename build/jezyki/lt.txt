@@ -41,6 +41,7 @@ usypOpis = Atlaisvina atmintį; spustelėjus kortelė įkeliama iš naujo
 usypDzis = Šiandien užmigdyta kortelių: $1 (įkeliamos spustelėjus)
 nigdy = niekada
 licencje = Licencijos ir informacija
+ocen = Įvertinti AdKick
 prywatnosc = plėtinys nerenka ir nesiunčia jokių duomenų
 odswiezInfo = Pakeitimas įsigalios atnaujinus puslapį.
 odswiez = Atnaujinti dabar

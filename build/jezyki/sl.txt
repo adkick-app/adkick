@@ -41,6 +41,7 @@ usypOpis = Sprosti pomnilnik; zavihek se naloži ob kliku
 usypDzis = Danes uspavani zavihki: $1 (naložijo se ob kliku)
 nigdy = nikoli
 licencje = Licence in informacije
+ocen = Oceni AdKick
 prywatnosc = razširitev ne zbira in ne pošilja nobenih podatkov
 odswiezInfo = Sprememba začne veljati po osvežitvi strani.
 odswiez = Osveži zdaj

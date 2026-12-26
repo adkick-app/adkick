@@ -5,6 +5,7 @@ on:
   workflow_call:
     inputs:
       paczka: { type: string, required: true } # artefakt z dist.tar
+      przegladarki: { type: string, default: '["chrome", "firefox"]' } # sklep Mozilli: tylko Firefox
 permissions:
   contents: read
 jobs:
@@ -17,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        przegladarka: [chrome, firefox]
+        przegladarka: ${{ fromJSON(inputs.przegladarki) }}
         czesc: [podstawy, plynnosc, wizyta, uspiony, youtube]
         powtorka: [1, 2]
         exclude:

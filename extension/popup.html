@@ -52,6 +52,7 @@
   body:not([data-stop]) #wsp:not([hidden]) ~ .count { padding:7px 14px; }
   body:not([data-stop]) #wsp:not([hidden]) ~ .row { padding:6px 14px; }
   body:not([data-stop]) #wsp:not([hidden]) ~ details > summary, body:not([data-stop]) #wsp:not([hidden]) ~ #health, body:not([data-stop]) #wsp:not([hidden]) ~ #about { padding-top:6px; padding-bottom:6px; }
+  body:not([data-stop]) #wsp:not([hidden]) ~ #about #ocenT { display:none; } /* jedna prośba naraz */
   #wsp p { margin:3px 0 9px; font-size:12px; }
   #wsp .alt { border-color:var(--mut); }
   #wsp div { display:flex; gap:8px; }
@@ -123,7 +124,7 @@
 <!--#KONIEC-->
   </details>
   <div id="health"><div id="hFilters">–</div><div id="hYt" hidden></div></div>
-  <div id="about"><a href="#" id="lic" data-i="licencje">Licencje i informacje</a> · <span data-i="prywatnosc">wtyczka nie zbiera i nie wysyła żadnych danych</span></div>
+  <div id="about"><a href="#" id="lic" data-i="licencje">Licencje i informacje</a> · <span id="ocenT" hidden><a href="#" id="ocen" data-i="ocen">Oceń AdKick</a> · </span><span data-i="prywatnosc">wtyczka nie zbiera i nie wysyła żadnych danych</span></div>
   <div id="note"><span data-i="odswiezInfo">Zmiana zadziała po odświeżeniu strony.</span><br><button id="reload" data-i="odswiez">Odśwież teraz</button></div>
   <script src="popup.js"></script>
 </body>

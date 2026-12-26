@@ -41,6 +41,7 @@ usypOpis = Frigør hukommelse; fanen genindlæses, når du klikker
 usypDzis = Faner sat i dvale i dag: $1 (genindlæses, når du klikker)
 nigdy = aldrig
 licencje = Licenser og information
+ocen = Bedøm AdKick
 prywatnosc = udvidelsen indsamler og sender ingen data
 odswiezInfo = Ændringen virker, når du har genindlæst siden.
 odswiez = Genindlæs nu

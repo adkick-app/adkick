@@ -41,6 +41,7 @@ usypOpis = Libera memoria; la scheda si ricarica con un clic
 usypDzis = Schede sospese oggi: $1 (si ricaricano con un clic)
 nigdy = mai
 licencje = Licenze e informazioni
+ocen = Valuta AdKick
 prywatnosc = l'estensione non raccoglie né invia dati
 odswiezInfo = La modifica avrà effetto dopo aver ricaricato la pagina.
 odswiez = Ricarica ora

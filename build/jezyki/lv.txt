@@ -41,6 +41,7 @@ usypOpis = Atbrīvo atmiņu; cilne ielādējas pēc klikšķa
 usypDzis = Šodien iemidzinātās cilnes: $1 (ielādējas pēc klikšķa)
 nigdy = nekad
 licencje = Licences un informācija
+ocen = Novērtēt AdKick
 prywatnosc = paplašinājums nevāc un nesūta nekādus datus
 odswiezInfo = Izmaiņas stāsies spēkā pēc lapas atsvaidzināšanas.
 odswiez = Atsvaidzināt tagad

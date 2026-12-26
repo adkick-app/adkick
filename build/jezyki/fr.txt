@@ -41,6 +41,7 @@ usypOpis = Libère de la mémoire ; l'onglet se recharge au clic
 usypDzis = Onglets mis en veille aujourd'hui : $1 (rechargés au clic)
 nigdy = jamais
 licencje = Licences et informations
+ocen = Noter AdKick
 prywatnosc = l'extension ne collecte et n'envoie aucune donnée
 odswiezInfo = Le changement prendra effet après le rechargement de la page.
 odswiez = Recharger

@@ -41,6 +41,7 @@ usypOpis = Vabastab mälu; vaheleht laaditakse klõpsamisel uuesti
 usypDzis = Täna magama pandud vahelehti: $1 (laaditakse klõpsamisel)
 nigdy = mitte kunagi
 licencje = Litsentsid ja teave
+ocen = Hinda AdKicki
 prywatnosc = laiendus ei kogu ega saada mingeid andmeid
 odswiezInfo = Muudatus hakkab kehtima pärast lehe värskendamist.
 odswiez = Värskenda kohe

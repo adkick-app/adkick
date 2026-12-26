@@ -41,6 +41,7 @@ usypOpis = Zwalnia pamięć; karta wczyta się po kliknięciu
 usypDzis = Dziś uśpione karty: $1 (wczytają się po kliknięciu)
 nigdy = nigdy
 licencje = Licencje i informacje
+ocen = Oceń AdKick
 prywatnosc = wtyczka nie zbiera i nie wysyła żadnych danych
 odswiezInfo = Zmiana zadziała po odświeżeniu strony.
 odswiez = Odśwież teraz

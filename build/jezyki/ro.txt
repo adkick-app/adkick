@@ -41,6 +41,7 @@ usypOpis = Eliberează memorie; fila se reîncarcă la clic
 usypDzis = File adormite astăzi: $1 (se reîncarcă la clic)
 nigdy = niciodată
 licencje = Licențe și informații
+ocen = Evaluează AdKick
 prywatnosc = extensia nu colectează și nu trimite date
 odswiezInfo = Modificarea are efect după reîncărcarea paginii.
 odswiez = Reîncarcă acum

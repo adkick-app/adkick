@@ -1,7 +1,10 @@
-# Zgłoszenie do publicznego sklepu Mozilli (Firefox na komputerze i Androidzie). Tylko ręcznie: Actions → Run workflow.
+# Publiczny sklep Mozilli (Firefox na komputerze i Androidzie): raz w tygodniu nowa wersja ze świeżymi filtrami, tylko po komplecie testów.
+# Poniedziałek; środa to zapas, gdy w poniedziałek coś się nie udało. Ręcznie: Actions → Run workflow (bez „wyslij” sama próba).
 # Zwykłe wydania (co 6 h, własna strona) robi build.yml – to osobny kanał z osobną numeracją.
 name: Sklep Mozilli
 on:
+  schedule:
+    - cron: "41 7 * * 1,3"
   workflow_dispatch:
     inputs:
       wyslij: { description: "Wysłać do sklepu (bez tego tylko próba)", type: boolean, default: false }
@@ -9,8 +12,31 @@ permissions:
   contents: read
 concurrency: { group: sklep, cancel-in-progress: false }
 jobs:
-  sklep:
+  termin:
+    name: Czy minął tydzień
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dalej: ${{ steps.t.outputs.dalej }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - id: t
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          DNI=$(node build/podpis/amo.mjs wiek)
+          echo "dni od ostatniej wysyłki: $DNI"
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || node -e "process.exit(+process.argv[1]>=6?0:1)" "$DNI"; then echo "dalej=tak" >> "$GITHUB_OUTPUT"; else echo "dalej=nie" >> "$GITHUB_OUTPUT"; fi
+
+  budowa:
+    name: Budowa
+    needs: termin
+    if: needs.termin.outputs.dalej == 'tak'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -24,6 +50,9 @@ jobs:
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: |
           curl -fsSL "$PAGES/kwarantanna.json" -o build/kwarantanna.json || true
+          # listy krajów z ostatniego wydania: zapas, gdy któryś serwer akurat nie odpowiada
+          if curl -fsSL "$PAGES/adkick-zrodla.zip" -o zrodla.zip; then unzip -qoj zrodla.zip 'build/lists/reg-*.txt' -d build/lists || true; fi
+          rm -f zrodla.zip
           printf 'export DATA_BUDOWY=%s SKLEP=1\n' "$(date -u +%Y-%m-%dT%H:%M:00.000Z)" > release.env && . ./release.env
           cd build && npm ci --no-audit --no-fund --ignore-scripts
           cp kwarantanna.json /tmp/stan.json 2>/dev/null || echo '{}' > /tmp/stan.json
@@ -37,26 +66,57 @@ jobs:
           rm -rf /tmp/zrodla/build/vendor /tmp/zrodla/.github && cp -r build/vendor /tmp/zrodla/build/ && cp build/lists/*.txt /tmp/zrodla/build/lists/
           cp /tmp/stan.json /tmp/zrodla/build/kwarantanna.json && cp build/podpis/REVIEWERS.md /tmp/zrodla/REVIEWERS.md
           sed 's/$/ OFFLINE=1/' release.env > /tmp/zrodla/release.env
-          (cd /tmp/zrodla && zip -qr /tmp/zrodla.zip .)
-          mkdir /tmp/odtworz && cd /tmp/odtworz && unzip -q /tmp/zrodla.zip
+          (cd /tmp/zrodla && zip -qr "$GITHUB_WORKSPACE/zrodla.zip" .)
+          mkdir /tmp/odtworz && cd /tmp/odtworz && unzip -q "$GITHUB_WORKSPACE/zrodla.zip"
           cd build && npm ci --no-audit --no-fund --ignore-scripts && . ../release.env && node update.mjs --force > /tmp/odtworz.log 2>&1 || { tail -5 /tmp/odtworz.log; exit 1; }
           diff -r /tmp/odtworz/dist/firefox "$GITHUB_WORKSPACE/dist/firefox" && echo "odtworzona paczka jest identyczna"
-          ls -la /tmp/zrodla.zip
+          ls -la "$GITHUB_WORKSPACE/zrodla.zip"
       - run: cd build/podpis && npm ci --no-audit --no-fund --ignore-scripts && node node_modules/web-ext/bin/web-ext.js lint -s ../../dist/firefox | tail -n 12 && grep -c update_url ../../dist/firefox/manifest.json | grep -qx 0
       - name: Czy sklep zna licencję
         run: |
           L=$(node -p "require('./build/podpis/sklep.json').version.license")
           case "$L" in GPL-3.0-only|MPL-2.0|MIT) echo "licencja $L";; *) echo "sklep nie zna licencji $L"; exit 1;; esac
+      - run: tar cf dist.tar dist/firefox
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: sklep-wtyczka, path: dist.tar, retention-days: 3 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: sklep-zrodla, path: zrodla.zip, retention-days: 3 }
+
+  testy:
+    name: Testy
+    needs: budowa
+    uses: ./.github/workflows/testy.yml
+    with: { paczka: sklep-wtyczka, przegladarki: '["firefox"]' }
+
+  zgloszenie:
+    name: Komplet testów i zgłoszenie
+    needs: [budowa, testy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: sklep-wtyczka }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: sklep-zrodla }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: "log-sklep-wtyczka-*", path: logi, merge-multiple: true }
+      - name: Czy żaden test nie wypadł (brak = bez wysyłki)
+        run: tar xf dist.tar && node build/ci-wyniki.mjs logi firefox
       - name: Opisy w 20 językach (tyle przyjmuje sklep)
         run: |
           node build/jezyki.mjs sklep
           node -e "const s=require('./build/podpis/sklep.json'),n=Object.keys(s.summary).length;console.log('opisy:',n,Object.keys(s.summary).join(' '));process.exit(n===20&&Object.values(s.summary).every((x)=>x&&x.length<=250)?0:1)"
+      - run: cd build/podpis && npm ci --no-audit --no-fund --ignore-scripts
       - name: Zgłoszenie do sklepu
-        if: inputs.wyslij
+        if: github.event_name == 'schedule' || inputs.wyslij
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
           node build/podpis/node_modules/web-ext/bin/web-ext.js sign --channel listed -s dist/firefox -a sklep-out \
-            --amo-metadata build/podpis/sklep.json --upload-source-code /tmp/zrodla.zip --approval-timeout 0 \
+            --amo-metadata build/podpis/sklep.json --upload-source-code zrodla.zip --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"

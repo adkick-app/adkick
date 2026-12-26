@@ -41,6 +41,7 @@ usypOpis = Maakt geheugen vrij; het tabblad laadt opnieuw als je klikt
 usypDzis = Vandaag in slaap gezette tabbladen: $1 (laden opnieuw als je klikt)
 nigdy = nooit
 licencje = Licenties en informatie
+ocen = AdKick beoordelen
 prywatnosc = de extensie verzamelt en verstuurt geen gegevens
 odswiezInfo = De wijziging werkt nadat je de pagina vernieuwt.
 odswiez = Nu vernieuwen

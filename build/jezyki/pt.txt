@@ -41,6 +41,7 @@ usypOpis = Liberta memória; o separador recarrega ao clicar
 usypDzis = Separadores suspensos hoje: $1 (recarregam ao clicar)
 nigdy = nunca
 licencje = Licenças e informações
+ocen = Avaliar o AdKick
 prywatnosc = a extensão não recolhe nem envia quaisquer dados
 odswiezInfo = A alteração só tem efeito depois de recarregar a página.
 odswiez = Recarregar agora

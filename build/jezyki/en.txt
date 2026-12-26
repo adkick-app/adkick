@@ -41,6 +41,7 @@ usypOpis = Frees memory; a tab reloads when you click it
 usypDzis = Tabs put to sleep today: $1 (they reload when clicked)
 nigdy = never
 licencje = Licences and information
+ocen = Rate AdKick
 prywatnosc = the add-on does not collect or send any data
 odswiezInfo = The change takes effect after you reload the page.
 odswiez = Reload now

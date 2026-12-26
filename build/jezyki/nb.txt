@@ -41,6 +41,7 @@ usypOpis = Frigjør minne; fanen lastes på nytt når du klikker
 usypDzis = Faner satt i dvale i dag: $1 (lastes på nytt når du klikker)
 nigdy = aldri
 licencje = Lisenser og informasjon
+ocen = Vurder AdKick
 prywatnosc = utvidelsen samler ikke inn eller sender noen data
 odswiezInfo = Endringen virker når du har lastet siden på nytt.
 odswiez = Last på nytt nå
