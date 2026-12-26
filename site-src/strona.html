@@ -67,9 +67,11 @@ if (!/^\?pl\b/.test(location.search) && !/bot|crawl|spider|slurp/i.test(navigato
     {{sInny __REPO__/releases/latest/download/adkick-chrome.zip}}</p>
   </section>
 
-  <section>
+  <section id="firefox">
     <h2>{{sFfH}}</h2>
-    <p id="ff">{{sFf __REPO__/releases/latest/download/adkick-firefox.xpi}}</p>
+    <p><a class="btn" href="https://addons.mozilla.org/firefox/addon/44d5a54b3ed6413dbc15/">{{sSklepB}}</a></p>
+    <p>{{sSklepP}}</p>
+    <p class="mut"><b>{{sSklepAlbo}}</b> <span id="ff">{{sFf __REPO__/releases/latest/download/adkick-firefox.xpi}}</span></p>
     <p class="mut">{{sFfPryw}}</p>
   </section>
 
@@ -98,6 +100,7 @@ if (!/^\?pl\b/.test(location.search) && !/bot|crawl|spider|slurp/i.test(navigato
 </main>
 <script>
   const T = __JS__, B = "__B__";
+  if (/Firefox\//.test(navigator.userAgent)) document.querySelector(".status").after(document.getElementById("firefox")); // w Firefoksie jego instrukcja jako pierwsza
   document.getElementById("jezyk").onchange = (e) => { location.href = e.target.value + location.hash; };
   document.querySelectorAll("button.copy").forEach((b) => b.onclick = () => {
     navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent.trim());

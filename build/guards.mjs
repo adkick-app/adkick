@@ -241,6 +241,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.43: pierwsza instalacja z GitHub Releases (licznik pobrań) – tylko z sumą kontrolną i z zapasem ze strony; aktualizacje bez zmian
   const ins = fs.readFileSync(new URL("../install/zainstaluj.ps1", import.meta.url), "utf8"), akt = fs.readFileSync(new URL("../install/aktualizuj.ps1", import.meta.url), "utf8");
   check(/-eq '__SHA_AKT__'/.test(ins) && /if \(-not \$mam\) \{ Invoke-WebRequest "\$Base\/aktualizuj\.ps1"/.test(ins) && !/releases\//.test(akt) && /__REPO__\/releases\/latest\/download\/adkick-firefox\.xpi/.test(strona), "instalator: pobieranie z GitHub Releases bez sumy kontrolnej albo bez zapasu (wersja 3.43)");
+  // przycisk do sklepu Mozilli (jedyna droga na telefonie z Androidem), a wersja ze strony zostaje obok
+  check(/class="btn" href="https:\/\/addons\.mozilla\.org\/firefox\/addon\/44d5a54b3ed6413dbc15\/">Dodaj do Firefoksa</.test(strona) && /id="ff"/.test(strona) && /getElementById\("firefox"\)/.test(strona), "strona: brak przycisku do sklepu Mozilli albo wersji ze strony");
   // 3.48: 24 języki – każdy ma komplet tekstów z tymi samymi znacznikami, a w okienku i skryptach nie ma napisów wpisanych na stałe
   const wzor = teksty("en"), znaki = (t) => ["$1", "$2", "**", "`", "["].map((z) => t.split(z).length).join();
   const braki = JEZYKI.flatMap((j) => { const t = teksty(j); return [...Object.keys(wzor).filter((k) => !t[k] || (t[k] !== "-" && k !== "sFfPryw" && znaki(t[k]) !== znaki(wzor[k]) && !(j === "pt" && /^s(Dev|Zal)$/.test(k)))).map((k) => j + ":" + k), ...Object.keys(t).filter((k) => !(k in wzor)).map((k) => j + ":+" + k), ...(j === "pl" ? [] : Object.keys(t).filter((k) => t[k] === "-").map((k) => j + ":-" + k))]; });
