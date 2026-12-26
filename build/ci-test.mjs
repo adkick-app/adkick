@@ -17,12 +17,12 @@ const CHROME = process.env.CHROME_BIN || "google-chrome";
 const FF = process.env.ADK_BROWSER === "firefox" ? await import("./ff-driver.mjs") : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function launch(port, jezyki = "") { // jezyki: ustawienie „Preferowane języki” przeglądarki, np. "de-DE,de"
+async function launch(port, jezyki = "", okno = "") { // jezyki: ustawienie „Preferowane języki” przeglądarki, np. "de-DE,de"; okno: język samej przeglądarki (jak w systemie)
   if (FF) return FF.launch(port, jezyki);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "adk-"));
   if (jezyki) { fs.mkdirSync(path.join(dir, "Default")); fs.writeFileSync(path.join(dir, "Default", "Preferences"), JSON.stringify({ intl: { accept_languages: jezyki, selected_languages: jezyki } })); }
   const p = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check",
-    "--enable-unsafe-extension-debugging", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--no-sandbox", "about:blank"], { stdio: "ignore" });
+    "--enable-unsafe-extension-debugging", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--no-sandbox", ...(okno ? ["--lang=" + okno] : []), "about:blank"], { stdio: "ignore", env: okno ? { ...process.env, LANGUAGE: okno.replace("-", "_") } : process.env });
   for (let i = 0; i < 200; i++) { // do 40 s: obciążona maszyna testowa nie zdążała w 10 s (22.12)
     try { const v = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); return { proc: p, ws: v.webSocketDebuggerUrl }; } catch (_) { await sleep(200); }
   }
@@ -155,7 +155,7 @@ async function gate(dir, part = "") {
       fails.push(...(await krajeTest(dir, 9333)));
       fails.push(...(await prefetchTest(c, await swSession(c, id))));
       fails.push(...(await pickTest(c, id)));
-      fails.push(...(await langTest(c, id)));
+      fails.push(...(await langTest(c, id, dir)));
       // strony testowe: przynajmniej jedna musi mieć zablokowane zapytania (gdy któraś jest osiągalna)
       let reachable = 0, blocked = 0;
       for (const u of ["https://www.onet.pl/", "https://www.interia.pl/", "https://www.cnn.com/"]) {
@@ -666,60 +666,79 @@ async function krajeTest(ext, port) {
   return zle.map((x) => "listy krajów: " + x);
 }
 
-// Język (3.44): polski, gdy jest na liście języków przeglądarki, inaczej angielski – okienko, ręczne ukrywanie i strona projektu.
+// Języki (3.48): okienko we wszystkich językach (czy są teksty i czy się mieszczą), ręczne ukrywanie i strona projektu.
 // ZRZUTY=<katalog> zapisuje obrazy okienka.
-async function langTest(c, extId) {
-  const http = await import("node:http"), zle = [], PLZ = /[ąćęłńóśźż]/i;
-  const str = (f) => fs.readFileSync(new URL("../site-src/" + f, import.meta.url), "utf8");
+const wzorzec = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+async function langTest(c, extId, dir) {
+  const http = await import("node:http"), { JEZYKI, teksty, strona, instalator } = await import("./jezyki.mjs"), zle = [];
   const srv = http.createServer((q, r) => {
-    const p = q.url.split("?")[0]; r.setHeader("Content-Type", "text/html; charset=utf-8");
-    r.statusCode = /^\/(|en\/|artykul)$/.test(p) ? 200 : 404;
-    r.end(p === "/" ? str("index.html") : p === "/en/" ? str("en.html") : p === "/artykul" ? "<!doctype html><title>x</title><main><p>" + "Lorem ipsum dolor sit amet. ".repeat(60) + "</p></main><div id=r style='width:300px;height:120px'>baner</div>" : "");
+    const p = q.url.split("?")[0], j = p === "/" ? "pl" : /^\/([a-z]{2})\/$/.exec(p)?.[1]; r.setHeader("Content-Type", "text/html; charset=utf-8");
+    r.statusCode = JEZYKI.includes(j) || p === "/artykul" ? 200 : 404;
+    r.end(JEZYKI.includes(j) ? strona(j, { VERSION: "1" }) : p === "/artykul" ? "<!doctype html><title>x</title><main><p>" + "Lorem ipsum dolor sit amet. ".repeat(60) + "</p></main><div id=r style='width:300px;height:120px'>baner</div>" : "");
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const baza = "http://127.0.0.1:" + srv.address().port, ua = (await c.send("Browser.getVersion")).userAgent.replace("Headless", "");
-  const karta = async (url, jezyki, w = 1200, h = 900) => {
+  const karta = async (url, jezyki, w = 1200, h = 900, wstep = "", czekaj = 1200) => {
     const { targetId } = await c.send("Target.createTarget", { url: "about:blank" });
     const { sessionId: s } = await c.send("Target.attachToTarget", { targetId, flatten: true });
     await c.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: false }, s);
-    await c.send("Emulation.setUserAgentOverride", { userAgent: ua, acceptLanguage: jezyki }, s);
-    await c.send("Page.navigate", { url }, s); await sleep(1200);
+    if (jezyki) await c.send("Emulation.setUserAgentOverride", { userAgent: ua, acceptLanguage: jezyki }, s);
+    if (wstep) { await c.send("Page.enable", {}, s); await c.send("Page.addScriptToEvaluateOnNewDocument", { source: wstep }, s); }
+    await c.send("Page.navigate", { url }, s); await sleep(czekaj);
     return { s, targetId, koniec: () => c.send("Target.closeTarget", { targetId }).catch(() => {}) };
   };
   const popup = "chrome-extension://" + extId + "/popup.html", sw = await swSession(c, extId);
   const przed = await evalIn(c, sw, "chrome.storage.local.get(['wspOd','wspCisza'])");
+  const UI = await evalIn(c, sw, "chrome.i18n.getUILanguage()"), swoj = JEZYKI.includes(UI.slice(0, 2)) ? UI.slice(0, 2) : "en";
+  // okienko w języku j: teksty tego języka podstawione zamiast tekstów przeglądarki testowej; swoj = bez podstawiania
+  const okienko = async (j) => {
+    const t = teksty(j), ma = (w, co) => { if (!w) zle.push(j + ": " + co); };
+    const wstep = j === swoj ? "" : `(()=>{const t=${JSON.stringify({ ...t, jezyk: j })};chrome.i18n.getMessage=(k,a=[])=>(t[k]||"").replace(/\\$(\\d)/g,(_,n)=>a[n-1]??"");chrome.i18n.getUILanguage=()=>${JSON.stringify(j)}})()`;
+    const k = await karta(popup, "", 280, 600, wstep, 800);
+    const o = await evalIn(c, k.s, `(async()=>{for(let i=0;i<30&&document.getElementById('hFilters').textContent.length<4;i++)await new Promise(r=>setTimeout(r,100));const q=document.getElementById('countRow');q.style.display='';document.getElementById('extras').open=false;const h=document.body.getBoundingClientRect().height;document.getElementById('extras').open=true;
+      const sz=[...document.querySelectorAll('button,.row,.row>div>span')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth).map(e=>e.textContent.trim().slice(0,30));
+      return {lang:document.documentElement.lang,h,sz,szer:document.documentElement.scrollWidth,wsp:!document.getElementById('wsp').hidden,t:document.body.innerText.replace(/\\s+/g,' '),ety:document.getElementById('here').getAttribute('aria-label')}})()`);
+    ma(o.lang === j, "okienko w złym języku (" + o.lang + ", przeglądarka " + UI + ")");
+    ma(["tu", "wszedzie", "usyp", "licencje", "wspH"].every((x) => o.t.includes(t[x])) && o.ety === t.tu, "w okienku brakuje tekstów");
+    ma(o.wsp && o.h <= (process.platform === "win32" ? 600 : 680), "okienko z prośbą ma " + Math.round(o.h) + " px (najwyżej 600)");
+    ma(process.platform !== "win32" || (!o.sz.length && o.szer <= 280), "napis się nie mieści: " + o.sz.join(" | ") + " " + o.szer);
+    if (process.env.ZRZUTY) for (const [n, otw] of [["", false], ["-wiecej", true]]) {
+      await evalIn(c, k.s, "document.getElementById('extras').open=" + otw);
+      fs.writeFileSync(path.join(process.env.ZRZUTY, "okienko-" + j + n + ".png"), Buffer.from((await c.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: 280, height: await evalIn(c, k.s, "document.documentElement.scrollHeight"), scale: 1 } }, k.s)).data, "base64"));
+    }
+    await k.koniec();
+  };
   try {
     await evalIn(c, sw, "chrome.storage.local.set({wspOd:Date.now()-4*864e5,wspCisza:0})");
-    for (const [jezyki, pl] of [["pl-PL,pl,en-US", 1], ["en-US,en", 0], ["de-DE,de", 0], ["en-GB,en,pl", 1]]) {
-      const ma = (w, co) => { if (!w) zle.push(jezyki + ": " + co); };
-      let k = await karta(popup, jezyki, 280, 600);
-      const o = await evalIn(c, k.s, `(async()=>{const q=document.getElementById('countRow');q.style.display='';document.getElementById('extras').open=false;const h=document.body.getBoundingClientRect().height;document.getElementById('extras').open=true;document.getElementById('report').click();for(let i=0;i<40&&!window.__adkReport;i++)await new Promise(r=>setTimeout(r,100));
-        const sz=[...document.querySelectorAll('button,.row')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent.trim().slice(0,30));
-        return {l:navigator.languages.join(),lang:document.documentElement.lang,h,sz,wsp:!document.getElementById('wsp').hidden,t:document.body.innerText+' '+[...document.querySelectorAll('[aria-label],[title]')].map(e=>(e.getAttribute('aria-label')||'')+' '+e.title).join(' '),r:window.__adkReport||''}})()`);
-      ma(o.lang === (pl ? "pl" : "en"), "okienko w złym języku (" + o.lang + ", " + o.l + ")");
-      ma(pl ? /Blokuj na tej stronie/.test(o.t) && /Stan: /.test(o.r) : /Block on this site/.test(o.t) && /Status: /.test(o.r) && !PLZ.test(o.t + o.r), "okienko: zły albo mieszany tekst " + (o.t + o.r).split("\n").filter((x) => !pl && PLZ.test(x)).slice(0, 2).join(" | "));
-      ma(o.wsp && o.h <= (process.platform === "win32" ? 600 : 680), "okienko z prośbą ma " + Math.round(o.h) + " px (najwyżej 600)");
-      ma(process.platform !== "win32" || !o.sz.length, "napis się nie mieści: " + o.sz.join(" | "));
-      if (process.env.ZRZUTY) for (const [n, otw] of [["", false], ["-wiecej", true]]) {
-        await evalIn(c, k.s, "document.getElementById('extras').open=" + otw);
-        fs.writeFileSync(path.join(process.env.ZRZUTY, "okienko-" + jezyki.slice(0, 5) + n + ".png"), Buffer.from((await c.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: 280, height: await evalIn(c, k.s, "document.documentElement.scrollHeight"), scale: 1 } }, k.s)).data, "base64"));
-      }
+    for (let i = 0; i < JEZYKI.length; i += 4) await Promise.all(JEZYKI.slice(i, i + 4).map(okienko));
+    let k = await karta(baza + "/artykul", "");
+    await evalIn(c, sw, `(async()=>{const [t]=(await chrome.tabs.query({})).filter(t=>(t.url||'').startsWith(${JSON.stringify(baza + "/artykul")}));await chrome.scripting.executeScript({target:{tabId:t.id},files:['guard.js','picker.js']})})()`);
+    await sleep(300);
+    const d = JSON.stringify((await c.send("DOM.getDocument", { depth: -1, pierce: true }, k.s)).root);
+    if (!["pNajedz", "zamknij", "pTytul"].every((x) => wzorzec(teksty(swoj)[x]).test(d))) zle.push("ręczne ukrywanie w złym języku (przeglądarka " + UI + ")");
+    await k.koniec();
+    // strona: pierwszy znany język z listy przeglądarki; ręczny wybór i bezpośredni adres zostają
+    await Promise.all([["pl-PL,pl,en-US", "/", "/", "pl"], ["de-DE,de", "/#wsparcie", "/de/#wsparcie", "de"], ["en-GB,en,pl", "/", "/en/", "en"], ["ja,ko", "/", "/en/", "en"], ["nn-NO,en", "/", "/nb/", "nb"], ["pt-BR,pt", "/", "/pt/", "pt"], ["ja,uk,en", "/", "/uk/", "uk"], ["de-DE,de", "/?pl#wsparcie", "/?pl#wsparcie", "pl"], ["de-DE,de", "/fr/", "/fr/", "fr"]].map(async ([jezyki, adres, chce, j]) => {
+      const k = await karta(baza + adres, jezyki, 1200, 900, "", 1800);
+      const o = await evalIn(c, k.s, "({u:location.pathname+location.search+location.hash,l:document.documentElement.lang,t:document.body.innerText,szer:document.documentElement.scrollWidth,kroki:document.querySelectorAll('ol.krok li').length,w:document.getElementById('jezyk').selectedOptions[0].lang})");
+      if (o.u !== chce || o.l !== j || o.w !== j || o.szer > 1200 || o.kroki !== (j === "pl" ? 0 : 4) || !o.t.includes(teksty(j).sWspP)) zle.push("strona " + jezyki + " " + adres + " → " + o.u + " " + o.l + ", kroki " + o.kroki);
       await k.koniec();
-      k = await karta(baza + "/artykul", jezyki);
-      await evalIn(c, sw, `(async()=>{const [t]=(await chrome.tabs.query({})).filter(t=>(t.url||'').startsWith(${JSON.stringify(baza + "/artykul")}));await chrome.scripting.executeScript({target:{tabId:t.id},files:['guard.js','picker.js']})})()`);
-      await sleep(300);
-      const d = JSON.stringify((await c.send("DOM.getDocument", { depth: -1, pierce: true }, k.s)).root);
-      ma(pl ? /Najedź na reklamę/.test(d) && /"Zamknij"/.test(d) : /Point at an ad/.test(d) && /"Close"/.test(d) && !PLZ.test(d), "ręczne ukrywanie w złym języku");
-      await k.koniec();
-      for (const [adres, chce] of [["/#wsparcie", pl ? "/#wsparcie" : "/en/#wsparcie"], ["/?pl", "/?pl"], ["/en/", "/en/"]]) {
-        k = await karta(baza + adres, jezyki);
-        const u = await evalIn(c, k.s, "location.pathname+location.search+location.hash+' '+document.documentElement.lang");
-        ma(u === chce + (chce.startsWith("/en/") ? " en" : " pl"), "strona " + adres + " → " + u);
-        await k.koniec();
-      }
-    }
+    }));
+    if (!/iUsun = \S/.test(instalator("de"))) zle.push("instalator: brak tekstów");
   } catch (e) { zle.push("test przerwany: " + e.message.slice(0, 200)); }
   finally { srv.close(); srv.closeAllConnections(); await evalIn(c, sw, `(async()=>{await chrome.storage.local.remove(['wspOd','wspCisza']);await chrome.storage.local.set(${JSON.stringify(przed)})})()`).catch(() => {}); }
+  // prawdziwa przeglądarka po niemiecku, brazylijsku i japońsku (tego języka nie mamy → angielski): teksty wybiera sama przeglądarka
+  await Promise.all([["de", "de"], ["pt-BR", "pt"], ["ja", "en"]].map(async ([okno, j], i) => {
+    const { proc, ws } = await launch(9371 + i, "", okno), d = await connect(ws);
+    try {
+      const kopia = fs.mkdtempSync(path.join(os.tmpdir(), "adk-ext-")); // osobna kopia: przeglądarka zapisuje w folderze wtyczki swój indeks reguł
+      fs.cpSync(dir, kopia, { recursive: true, filter: (p) => !/[\\/]_metadata([\\/]|$)/.test(p) });
+      const id = await loadExt(d, kopia); await sleep(3000);
+      const o = await evalIn(d, (await openPage(d, "chrome-extension://" + id + "/popup.html", 1500)).sessionId, "({l:document.documentElement.lang,t:document.body.innerText,o:chrome.runtime.getManifest().description,ui:chrome.i18n.getUILanguage()})");
+      if (o.l !== j || !o.t.includes(teksty(j).tu) || o.o !== teksty(j).opis) zle.push("przeglądarka " + okno + " (" + o.ui + "): okienko " + o.l + ", opis „" + o.o.slice(0, 40) + "”");
+    } catch (e) { zle.push("przeglądarka " + okno + ": " + e.message.slice(0, 150)); }
+    finally { d.close(); proc.kill(); }
+  }));
   console.log("języki: " + (zle.length ? "ŹLE " + zle.join(" | ") : "OK"));
   return zle.map((x) => "języki: " + x);
 }
@@ -1285,9 +1304,9 @@ else if (mode === "first") { // pierwsza wizyta klatka po klatce: node ci-test.m
   console.log(f.length ? "NIEUDANE: " + f.join(" | ") : "Pierwsza wizyta: OK");
   if (f.length) process.exit(1);
 }
-else if (mode === "jezyk") { // polski i angielski: node ci-test.mjs jezyk <ext>
+else if (mode === "jezyk") { // 24 języki: node ci-test.mjs jezyk <ext>
   const { proc, ws } = await launch(9338); const c = await connect(ws);
-  let f; try { const id = await loadExt(c, args[0]); await sleep(4000); f = await langTest(c, id); } finally { c.close(); proc.kill(); }
+  let f; try { const id = await loadExt(c, args[0]); await sleep(4000); f = await langTest(c, id, args[0]); } finally { c.close(); proc.kill(); }
   process.exit(f.length ? 1 : 0);
 }
 else if (mode === "kraje") { // listy krajów: node ci-test.mjs kraje <ext>

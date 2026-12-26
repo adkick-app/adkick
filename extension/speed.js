@@ -95,14 +95,14 @@ function speedUp() {
       u.searchParams.set("autoplay", "1");
       const allow = f.getAttribute("allow") || "";
       if (!/autoplay/.test(allow)) f.setAttribute("allow", (allow ? allow + "; " : "") + "autoplay");
-      const PL = (navigator.languages || [navigator.language]).some((l) => /^pl\b/i.test(l)), film = PL ? "Odtwórz film" : "Play video";
+      const T = (k, z) => { try { return esc(chrome.i18n.getMessage(k) || z); } catch (_) { return z; } }, film = T("film", "Play video"); // stary skrypt po aktualizacji wtyczki nie ma już dostępu do tekstów
       f.setAttribute("srcdoc", '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}' +
         'a{display:block;height:100%;position:relative;background:#000 center/cover no-repeat url(https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg);' +
         'font:600 14px/1.3 system-ui,"Segoe UI",sans-serif;color:#fff;text-decoration:none}' +
         'b{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;background:#e00;border-radius:12px;opacity:.92}' +
         'b::after{content:"";position:absolute;left:26px;top:14px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent #fff}' +
         'a:hover b{opacity:1;background:#f00}span{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75))}</style>' +
-        '<a href="' + esc(u.href) + '" title="' + film + '"><b></b><span>' + film + (PL ? " – odtwarzacz wczyta się po kliknięciu" : " – the player loads when you click") + '</span></a>');
+        '<a href="' + esc(u.href) + '" title="' + film + '"><b></b><span>' + film + " – " + T("filmOpis", "the player loads when you click") + '</span></a>');
     };
     // żywa lista ramek strony (prowadzi ją przeglądarka) zamiast przeglądania każdego dodanego fragmentu
     const frames = document.getElementsByTagName("iframe");

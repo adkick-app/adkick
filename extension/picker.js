@@ -3,7 +3,7 @@
 // Zapis: storage.local "u:<strona>" = lista selektorów; nakłada je cosmetic.js (od razu i przy każdej wizycie).
 (() => {
   if (self.__adkPicker) { self.__adkPicker(); return; }
-  const PL = (navigator.languages || [navigator.language]).some((l) => /^pl\b/i.test(l)), L = (pl, en) => (PL ? pl : en); // jak w popup.js
+  const T = (k, ...a) => chrome.i18n.getMessage(k, a.map(String)); // język przeglądarki, jak w popup.js
   const site = location.hostname.toLowerCase().replace(/^www\./, "");
   const KEY = "u:" + site, MAX = 200;
 
@@ -91,7 +91,7 @@
   const render = (text, buttons) => { info.textContent = text; row.replaceChildren(...buttons); };
   const pickMode = () => {
     block(true); locked = false; all = false; cur = null; draw();
-    render(L("Najedź na reklamę lub element i kliknij, żeby go wybrać.", "Point at an ad or any element and click to select it."), [button(L("Zamknij", "Close"), close)]);
+    render(T("pNajedz"), [button(T("zamknij"), close)]);
   };
   const chosen = () => {
     draw();
@@ -100,13 +100,13 @@
     const r = cur.getBoundingClientRect();
     const big = r.width * r.height > innerWidth * innerHeight * 0.6;
     if (G.main(cur)) {
-      render(L("To główna część strony – po ukryciu zostałaby biała strona. Wybierz mniejszy element.", "This is the main part of the page – hiding it would leave a blank page. Pick a smaller element."), [button(L("Wybierz inny", "Pick another"), pickMode, true), button(L("Węziej", "Narrower"), narrower), button(L("Zamknij", "Close"), close)]);
+      render(T("pGlowna"), [button(T("pInny"), pickMode, true), button(T("pWezej"), narrower), button(T("zamknij"), close)]);
       return;
     }
-    render(layerOf(cur) === cur ? L("Ukryć to okno i odblokować stronę?", "Hide this window and unlock the page?") : big ? L("To duża część strony – na pewno ukryć?", "This is a large part of the page – hide it anyway?") : L("Ukryć zaznaczony element?", "Hide the selected element?") + (all ? L(" (razem " + n + " podobnych)", " (" + n + " similar in total)") : ""), [
-      button(L("Ukryj", "Hide"), hide, true), button(L("Szerzej", "Wider"), wider), button(L("Węziej", "Narrower"), narrower),
-      ...(sim ? [button((all ? "✓ " : "") + L("Wszystkie podobne (", "All similar (") + n + ")", () => { all = !all; chosen(); })] : []),
-      button(L("Wybierz inny", "Pick another"), pickMode)]);
+    render(T(layerOf(cur) === cur ? "pOkno" : big ? "pDuza" : all ? "pRazem" : "pZazn", n), [
+      button(T("ukryj"), hide, true), button(T("pSzerzej"), wider), button(T("pWezej"), narrower),
+      ...(sim ? [button((all ? "✓ " : "") + T("pPodobne", n), () => { all = !all; chosen(); })] : []),
+      button(T("pInny"), pickMode)]);
   };
   const trail = [];
   const wider = () => { const p = cur && cur.parentElement; if (p && p !== document.body && p !== document.documentElement) { trail.push(cur); cur = p; all = false; chosen(); } };
@@ -125,7 +125,7 @@
     if (!cur) return;
     if (G.main(cur)) return chosen();
     const layer = layerOf(cur) === cur, sim = all && similar(cur), rule = sim ? { s: sim } : ruleOf(cur, layer);
-    if (!rule) { render(L("Tego elementu nie da się jednoznacznie wskazać – spróbuj „Szerzej”.", "This element cannot be identified reliably – try “Wider”."), [button(L("Szerzej", "Wider"), wider), button(L("Wybierz inny", "Pick another"), pickMode)]); return; }
+    if (!rule) { render(T("pNie"), [button(T("pSzerzej"), wider), button(T("pInny"), pickMode)]); return; }
     const before = text(), rules = [rule];
     trail.length = 0; cur = null; draw(); locked = true;
     await save(rules, []);
@@ -138,15 +138,15 @@
     }
     if (!layer && before > 400 && text() < before * 0.4) { // zniknęła większość treści – to nie była reklama
       await save([], rules);
-      render(L("Cofnięte: razem z tym elementem znikała większość strony. Wybierz mniejszy fragment.", "Undone: most of the page disappeared with this element. Pick a smaller part."), [button(L("Wybierz inny", "Pick another"), pickMode, true), button(L("Zamknij", "Close"), close)]);
+      render(T("pCofniete"), [button(T("pInny"), pickMode, true), button(T("zamknij"), close)]);
       return;
     }
     block(false); // strona działa od razu, bez klikania „Gotowe”
     endT = setTimeout(close, 10000);
-    render(rule.p ? L("Ukryte. Na tej podstronie zostanie ukryte także przy następnych wizytach.", "Hidden. It will stay hidden on this page the next time you visit.") : L("Ukryte. Na tej stronie zostanie ukryte także przy następnych wizytach.", "Hidden. It will stay hidden on this site the next time you visit."), [
-      button(L("Ukryj kolejny", "Hide another"), pickMode, true),
-      button(L("Cofnij", "Undo"), async () => { await save([], rules); pickMode(); }),
-      button(L("Gotowe", "Done"), close)]);
+    render(rule.p ? T("pPodstr") : T("pStrona"), [
+      button(T("pKolejny"), pickMode, true),
+      button(T("cofnij"), async () => { await save([], rules); pickMode(); }),
+      button(T("gotowe"), close)]);
   };
   const onKey = (e) => {
     const f = { Escape: close, Enter: locked && cur ? hide : null, ArrowUp: locked && cur ? wider : null, ArrowDown: locked && cur ? narrower : null }[e.key];
@@ -167,7 +167,7 @@
     panel = el("div", "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(620px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;border-radius:10px;" +
       "background:#1f1f1f;color:#f2f2f2;font:13px/1.4 system-ui,'Segoe UI',sans-serif;box-shadow:0 6px 30px rgba(0,0,0,.5);cursor:default");
     panel.style.pointerEvents = "auto";
-    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", L("AdKick – ukrywanie elementu", "AdKick – hide an element"));
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", T("pTytul"));
     info = el("div", "margin-bottom:10px"); info.setAttribute("aria-live", "polite");
     row = el("div", "display:flex;flex-wrap:wrap;gap:8px");
     panel.append(info, row); root.append(box, panel);

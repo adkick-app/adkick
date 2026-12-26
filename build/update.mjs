@@ -12,6 +12,7 @@ import { applyRegistry } from "./lib-manifest.mjs";
 import { buildFirefox } from "./firefox.mjs";
 import { kwarantanna, skrot, DNI } from "./bezpieczenstwo.mjs";
 import { REGIONY, plikListy, niekomercyjna } from "./regiony.mjs";
+import { PLIKI as TEKSTY, zapiszLocales } from "./jezyki.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Źródła wtyczki (pisane ręcznie) i katalog wynikowy (gotowa wtyczka do wczytania w przeglądarce)
@@ -292,7 +293,7 @@ async function main() {
   // własne poprawki (lists/custom.txt) i wersja silnika budowy też wymuszają przebudowę
   const srcFiles = fs.readdirSync(SRC, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(SRC, f)).isFile()).sort();
   const customHash = hash([path.join(DIR, "lists", "custom.txt"), path.join(DIR, "build.mjs"), path.join(DIR, "regiony.mjs"), path.join(DIR, "update.mjs"), path.join(DIR, "ubo-scriptlets.mjs"), path.join(DIR, "scriptlet-overrides.mjs"), path.join(DIR, "bezpieczenstwo.mjs"), path.join(DIR, "lists", "zatwierdzone.json"),
-    path.join(DIR, "vendor", "ubol", "VERSION"), path.join(DIR, "vendor", "ubo-resources", "VERSION"), ...srcFiles.map((f) => path.join(SRC, f))]
+    path.join(DIR, "vendor", "ubol", "VERSION"), path.join(DIR, "vendor", "ubo-resources", "VERSION"), ...srcFiles.map((f) => path.join(SRC, f)), ...TEKSTY]
     .map((f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "")).join("|"));
   if (!prevStamp || prevStamp.custom !== customHash) changed = true;
   if (!changed && prevStamp) {
@@ -360,6 +361,7 @@ async function main() {
     fs.mkdirSync(path.dirname(path.join(EXT, f)), { recursive: true });
     fs.copyFileSync(path.join(SRC, f), path.join(EXT, f));
   }
+  zapiszLocales(EXT); // teksty okienka i opis wtyczki we wszystkich językach
   {
     const mfp = path.join(EXT, "manifest.json");
     const m = JSON.parse(fs.readFileSync(mfp, "utf8"));

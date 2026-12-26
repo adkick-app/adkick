@@ -7,10 +7,15 @@ param([string]$Folder = '')  # opcjonalnie: wlasny folder wtyczki, np. -Folder "
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'  # bez paska postepu pobieranie w PowerShell 5.1 jest wielokrotnie szybsze
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-# Jezyk komunikatow: polski system = polski, kazdy inny = angielski
-$PL = ((Get-UICulture).TwoLetterISOLanguageName -eq 'pl') -or ((Get-Culture).TwoLetterISOLanguageName -eq 'pl')
-function L($p, $e) { if ($PL) { $p } else { $e } }
 $Base = '__PAGES__'
+# Jezyk komunikatow = jezyk Windows; teksty ze strony projektu (UTF-8), a gdy ich brak - angielskie z tego pliku
+$Txt = @{}
+try {
+  $lg = (Get-UICulture).TwoLetterISOLanguageName; if ($lg -eq 'no' -or $lg -eq 'nn') { $lg = 'nb' }
+  $wc = New-Object Net.WebClient; $wc.Encoding = [Text.Encoding]::UTF8
+  foreach ($l in $wc.DownloadString("$Base/jezyki/$lg.txt") -split "`n") { $p = $l.Trim() -split ' = ', 2; if ($p.Count -eq 2) { $Txt[$p[0]] = $p[1] } }
+} catch {}
+function T($k, $e) { if ($Txt[$k]) { $Txt[$k] } else { $e } }
 $Dir = Join-Path $env:LOCALAPPDATA 'AdKick'
 $Ext = Join-Path $Dir 'wtyczka'
 $Task = 'AdKick - aktualizacja'
@@ -35,7 +40,7 @@ if (Test-Path $OldDir) { Get-ChildItem $OldDir -Exclude 'wtyczka' | Remove-Item 
 if ($Folder) { $Ext = $Folder }
 
 Write-Host ''
-Write-Host (L 'AdKick - instalacja' 'AdKick - installation') -ForegroundColor Yellow
+Write-Host (T 'iInst' 'AdKick - installation') -ForegroundColor Yellow
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 Set-Content -Path (Join-Path $Dir 'adres.txt') -Value $Base -Encoding ASCII
 if ($Folder) { [IO.File]::WriteAllText((Join-Path $Dir 'folder.txt'), $Folder) } elseif (Test-Path (Join-Path $Dir 'folder.txt')) { Remove-Item (Join-Path $Dir 'folder.txt') }
@@ -53,9 +58,9 @@ if (-not (Test-Path $upd)) {
 if (-not $mam) { Invoke-WebRequest "$Base/aktualizuj.ps1" -OutFile $upd -UseBasicParsing }
 
 $Again = Test-Path (Join-Path $Ext 'manifest.json')
-Write-Host (L 'Pobieram najnowsza wersje...' 'Downloading the latest version...')
+Write-Host (T 'iPob' 'Downloading the latest version...')
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Dir 'aktualizuj.ps1') -Teraz
-if (-not (Test-Path (Join-Path $Ext 'manifest.json'))) { throw (L "Nie udalo sie pobrac wtyczki. Szczegoly: $Dir\aktualizacje.log" "Could not download the add-on. Details: $Dir\aktualizacje.log") }
+if (-not (Test-Path (Join-Path $Ext 'manifest.json'))) { throw ((T 'iBlad' 'Could not download the add-on. Details:') + " $Dir\aktualizacje.log") }
 
 # Automatyczne aktualizacje: co 5 minut i po zalogowaniu (bez okna)
 $arg = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Dir\aktualizuj.ps1`""
@@ -68,18 +73,18 @@ Register-ScheduledTask -TaskName $Task -Description 'Pobiera nowe wersje wtyczki
 Set-Clipboard -Value $Ext
 Write-Host ''
 if ($Again) {
-  Write-Host (L 'Gotowe: wtyczka i automatyczne aktualizacje (co 5 minut) sa odswiezone.' 'Done: the add-on and its automatic updates (every 5 minutes) have been refreshed.') -ForegroundColor Green
-  Write-Host (L 'Jesli AdKick jest juz w przegladarce: na stronie chrome://extensions kliknij przy nim strzalke odswiezania (tylko ten raz).' 'If AdKick is already in your browser: open chrome://extensions and click its refresh arrow (just this once).')
-  Write-Host (L "Jesli go tam nie ma: 'Zaladuj rozpakowane' i wklej sciezke (jest w schowku): $Ext" "If it is not there: click 'Load unpacked' and paste this path (it is in your clipboard): $Ext")
+  Write-Host (T 'iOdsw' 'Done: the add-on and its automatic updates (every 5 minutes) have been refreshed.') -ForegroundColor Green
+  Write-Host (T 'iJuz' 'If AdKick is already in your browser: open chrome://extensions and click its refresh arrow (just this once).')
+  Write-Host ((T 'iNieMa' 'If it is not there: click "Load unpacked" and paste this path (it is in your clipboard):') + " $Ext")
   try { Start-Process 'chrome.exe' 'chrome://extensions' } catch { try { Start-Process 'msedge.exe' 'edge://extensions' } catch {} }
   return
 }
-Write-Host (L 'Gotowe. Zostal jeden krok w przegladarce (tylko raz):' 'Done. One step left in your browser (only once):') -ForegroundColor Green
-Write-Host (L '  1. Otworz strone rozszerzen:  chrome://extensions  (Edge: edge://extensions)' '  1. Open the extensions page:  chrome://extensions  (Edge: edge://extensions)')
-Write-Host (L '  2. Wlacz "Tryb dewelopera" (przelacznik w rogu strony)' '  2. Turn on "Developer mode" (a switch in the corner of the page)')
-Write-Host (L '  3. Kliknij "Zaladuj rozpakowane" i wklej sciezke (jest juz w schowku, Ctrl+V):' '  3. Click "Load unpacked" and paste this path (already in your clipboard, Ctrl+V):')
+Write-Host (T 'iGot' 'Done. One step left in your browser (only once):') -ForegroundColor Green
+Write-Host ('  1. ' + (T 'i1' 'Open the extensions page:') + "  chrome://extensions  (Edge: edge://extensions)")
+Write-Host ('  2. ' + (T 'i2' 'Turn on "Developer mode" (a switch in the corner of the page).') + "")
+Write-Host ('  3. ' + (T 'i3' 'Click "Load unpacked" and paste this path (already in your clipboard, Ctrl+V):') + "")
 Write-Host "     $Ext" -ForegroundColor Cyan
-Write-Host (L '  4. Przypnij ikone wtyczki przy pasku adresu.' '  4. Pin the add-on icon next to the address bar.')
-Write-Host (L 'Dalej wtyczka aktualizuje sie sama (co 5 minut sprawdza, czy jest nowa wersja).' 'From now on it updates by itself (it checks for a new version every 5 minutes).')
+Write-Host ('  4. ' + (T 'i4' 'Pin the add-on icon next to the address bar.') + "")
+Write-Host (T 'iDalej' 'From now on it updates by itself (it checks for a new version every 5 minutes).')
 try { Start-Process 'chrome.exe' 'chrome://extensions' } catch { try { Start-Process 'msedge.exe' 'edge://extensions' } catch {} }
 Start-Process explorer.exe $Dir

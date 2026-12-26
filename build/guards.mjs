@@ -2,6 +2,7 @@
 // wersji, w której wrócił. Uruchamiane w bramce CI (ci-test.mjs gate) na zbudowanej wtyczce.
 //   node guards.mjs <katalog_wtyczki>
 import fs from "node:fs";
+import { JEZYKI, teksty, strona as stronaJ } from "./jezyki.mjs";
 import path from "node:path";
 import { zlaRegula, chroniona } from "./bezpieczenstwo.mjs";
 import { REGIONY, KOSZE } from "./regiony.mjs";
@@ -205,8 +206,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   if (rd("site-static/interia.pl.css") || rd("cosmetic-hosts.json")) check(/video-tile-anchor/.test(rd("site-static/interia.pl.css") + rd("cosmetic-hosts.json") + rd("cosmetic-proc.json")) && /isCooperationAds/.test(rd("site-static/kobieta.pl.css") + rd("cosmetic-hosts.json") + rd("cosmetic-proc.json")), "własne reguły dla polskich stron (interia.pl, kobieta.pl) nie trafiły do wtyczki (wersja 3.38)");
   // 3.23: lista Petera Lowe'a (McRae GPL – zakaz zarabiania) usunięta na życzenie użytkownika – nie może wrócić
   check(!(man.declarative_net_request?.rule_resources || []).some((r) => /pgl/i.test(r.id + r.path)) && !/McRae|pgl\.yoyo/i.test(rd("licencje.html")), "lista Petera Lowe'a (pgl) wróciła do wtyczki – jej licencja zabrania zarabiania (wersja 3.23)");
-  const opisy = ["pl", "en"].map((j) => { try { return JSON.parse(rd("_locales/" + j + "/messages.json")).opis.message; } catch (_) { return ""; } });
-  check(man.description === "__MSG_opis__" && man.default_locale === "en" && opisy.every((o) => o.length > 20 && o.length <= 132), "manifest: brak opisu po polsku albo po angielsku (wersja 3.44)");
+  const opisy = JEZYKI.map((j) => { try { return JSON.parse(rd("_locales/" + j + "/messages.json")).opis.message; } catch (_) { return ""; } });
+  check(man.description === "__MSG_opis__" && man.default_locale === "en" && JEZYKI.length >= 24 && opisy.every((o) => o.length > 20 && o.length <= 132), "manifest: brak opisu w którymś języku albo za długi: " + JEZYKI.filter((_, i) => !(opisy[i].length > 20 && opisy[i].length <= 132)) + " (wersja 3.48)");
   check(!/youtube|wp\.pl|onet/i.test(opisy.join(" ")), "manifest: opis wtyczki ma być ogólny, bez nazw serwisów (wersja 3.22)");
   check(/requestAnimationFrame\(fastAdded\)/.test(speed), "speed.js: etykiety Reklama sprawdzane dopiero w wolnej chwili (wersja 3.10)");
   // 3.11: reguły "www.<strona>" nie mogą trafić na poddomeny (3.10: puste artykuły na kobieta.wp.pl, informacje.wp.pl…)
@@ -230,8 +231,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   check(/if \(ext\.length\) injectProc/.test(rd("background.js")) && /createTreeWalker\(el, 4\)/.test(rd("cosmetic.js")), "reguły po napisie znowu przeglądają każdy element strony – gazeta.pl wczytywała się 5 razy dłużej (wersja 3.37)");
   // 3.39: dobrowolne wpłaty – adres nie może się zmienić po cichu (ani w okienku, ani na stronie), nic nie jest pobierane z serwisu
   // wpłat, a prośba pokazuje się dopiero po 3 dniach i po zamknięciu milknie na co najmniej 7 dni
-  const strona = fs.readFileSync(new URL("../site-src/index.html", import.meta.url), "utf8"), pop = rd("popup.js"), adresy = (s) => (s.match(/https?:\/\/[^\s"'`<>)]+/g) || []);
-  check(adresy(pop + rd("popup.html")).join() === "https://adkick-app.github.io/adkick/#wsparcie" && !/buycoffee/i.test(pliki.filter((f) => /\.(js|html)$/.test(f) && !/^(rulesets|scriptlets|cosmetic|regiony|web_accessible_resources|war|lib)[\\/]/.test(f)).map((f) => rd0(f)).join("")), "okienko: zmieniony albo dodatkowy adres (wpłaty tylko przez stronę AdKick, wersja 3.39)");
+  const strona = stronaJ("pl", { REPO: "__REPO__" }), pop = rd("popup.js"), adresy = (s) => (s.match(/https?:\/\/[^\s"'`<>)]+/g) || []);
+  check(adresy(pop + rd("popup.html")).join() === "https://adkick-app.github.io/adkick/" && !/buycoffee/i.test(pliki.filter((f) => /\.(js|html)$/.test(f) && !/^(rulesets|scriptlets|cosmetic|regiony|web_accessible_resources|war|lib)[\\/]/.test(f)).map((f) => rd0(f)).join("")), "okienko: zmieniony albo dodatkowy adres (wpłaty tylko przez stronę AdKick, wersja 3.39)");
   check(adresy(strona).filter((u) => /buycoffee/i.test(u)).join() === "https://buycoffee.to/adkick" && /id="wsparcie"/.test(strona) && !/<(iframe|script|img)[^>]+src="(https?:)?\/\//i.test(strona), "strona AdKick: zmieniony adres wpłat albo element wczytywany z obcej strony (wersja 3.39)");
   // 3.43: prywatność – opis danych wpłacających zostaje, a na stronie i w paczce nie ma żadnego adresu e-mail autora
   check(/id="dane"/.test(strona) && /niczego nie odblokowuje/.test(strona) && !/[\w.+-]+@(gmail|outlook|hotmail|wp|o2|onet|interia)\.[a-z]+/i.test(strona + pop + rd("popup.html") + rd("licencje.html")), "strona AdKick: brak opisu danych wpłacających albo widoczny prywatny e-mail (wersja 3.43)");
@@ -239,10 +240,14 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.43: pierwsza instalacja z GitHub Releases (licznik pobrań) – tylko z sumą kontrolną i z zapasem ze strony; aktualizacje bez zmian
   const ins = fs.readFileSync(new URL("../install/zainstaluj.ps1", import.meta.url), "utf8"), akt = fs.readFileSync(new URL("../install/aktualizuj.ps1", import.meta.url), "utf8");
   check(/-eq '__SHA_AKT__'/.test(ins) && /if \(-not \$mam\) \{ Invoke-WebRequest "\$Base\/aktualizuj\.ps1"/.test(ins) && !/releases\//.test(akt) && /__REPO__\/releases\/latest\/download\/adkick-firefox\.xpi/.test(strona), "instalator: pobieranie z GitHub Releases bez sumy kontrolnej albo bez zapasu (wersja 3.43)");
-  // 3.44: wersja angielska – każdy polski napis ma parę, a strony i pliki licencji mają te same linki
-  const oknoH = rd("popup.html").replace(/^[\s\S]*<body>/, "").replace(/<script[\s\S]*/, "");
-  const bezPary = [...oknoH.matchAll(/<(\w+)([^>]*)>([^<]*\p{L}{3,}[^<]*)/gu)].filter((m) => !/data-en="[^"]+"/.test(m[2]) && m[3].trim() !== "AdKick").map((m) => m[3].trim());
-  const bezEtykiety = [...oknoH.matchAll(/<[^>]*\s(?:aria-label|title)="[^>]*>/g)].filter((m) => !/data-en-(label|title)="/.test(m[0])).map((m) => m[0].slice(0, 60));
+  // 3.48: 24 języki – każdy ma komplet tekstów z tymi samymi znacznikami, a w okienku i skryptach nie ma napisów wpisanych na stałe
+  const wzor = teksty("en"), znaki = (t) => ["$1", "$2", "**", "`", "["].map((z) => t.split(z).length).join();
+  const braki = JEZYKI.flatMap((j) => { const t = teksty(j); return [...Object.keys(wzor).filter((k) => !t[k] || (t[k] !== "-" && k !== "sFfPryw" && znaki(t[k]) !== znaki(wzor[k]) && !(j === "pt" && /^s(Dev|Zal)$/.test(k)))).map((k) => j + ":" + k), ...Object.keys(t).filter((k) => !(k in wzor)).map((k) => j + ":+" + k), ...(j === "pl" ? [] : Object.keys(t).filter((k) => t[k] === "-").map((k) => j + ":-" + k))]; });
+  check(!braki.length, "teksty: brak albo inne znaczniki niż po angielsku (3.48): " + braki.slice(0, 6).join(" "));
+  const oknoH = rd("popup.html").replace(/^[\s\S]*<body>/, "").replace(/<script[\s\S]*/, ""), kodT = ["popup.js", "picker.js", "speed.js"].map(rd).join("\n");
+  const klucze = [...oknoH.matchAll(/data-i(?:-title|-label)?="(\w+)"/g), ...kodT.matchAll(/\bT\("(\w+)"/g)].map((m) => m[1]);
+  const bezPary = [...oknoH.matchAll(/<(\w+)([^>]*)>([^<]*\p{L}{4,}[^<]*)/gu)].filter((m) => !/data-i="\w+"/.test(m[2]) && m[3].trim() !== "AdKick").map((m) => m[3].trim());
+  const bezEtykiety = [...oknoH.matchAll(/<[^>]*\s(?:aria-label|title)="[^>]*>/g)].filter((m) => !/data-i-(label|title)="/.test(m[0])).map((m) => m[0].slice(0, 60));
   const bezL = (kod) => { // kod bez wywołań L("polski", "angielski") i bez komentarzy
     let w = "", i = 0;
     const tekst = () => { const q = kod[i], p = i++; while (i < kod.length && kod[i] !== q) i += kod[i] === "\\" ? 2 : 1; return kod.slice(p, ++i); };
@@ -255,10 +260,14 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
     return w;
   };
   const kodBezPary = ["popup.js", "picker.js"].flatMap((f) => bezL(rd(f)).match(/[^\n]*[ąćęłńóśźż][^\n]*/gi) || []);
-  check(!bezPary.length && !bezEtykiety.length && !kodBezPary.length, "okienko: napis bez angielskiej wersji (3.44): " + [...bezPary, ...bezEtykiety, ...kodBezPary].slice(0, 3).join(" | ").slice(0, 300));
+  check(klucze.length > 70 && klucze.every((k) => k === "jezyk" || k in wzor), "okienko: nieznany tekst " + klucze.filter((k) => k !== "jezyk" && !(k in wzor)).join(" ") + " (3.48)");
+  check(!bezPary.length && !bezEtykiety.length && !kodBezPary.length, "okienko: napis poza plikami języków (3.48): " + [...bezPary, ...bezEtykiety, ...kodBezPary].slice(0, 3).join(" | ").slice(0, 300));
   const linki = (s) => [...s.matchAll(/href="([^"#]+)"/g)].map((m) => m[1].replace(/^\.\.\//, "").replace("install.ps1", "zainstaluj.ps1")).filter((u) => !/^(en\/|\?pl)$/.test(u)).sort().join();
-  const strEn = fs.readFileSync(new URL("../site-src/en.html", import.meta.url), "utf8");
-  check(linki(strona) === linki(strEn) && linki(rd("licencje.html")) === linki(rd("licenses.html")) && /do not unlock anything/.test(strEn) && /id="dane"/.test(strEn) && /id="wsparcie"/.test(strEn), "strona albo licencje: wersja angielska ma inne linki niż polska (wersja 3.44)");
+  check(linki(rd("licencje.html")) === linki(rd("licenses.html")), "licencje: wersja angielska ma inne linki niż polska (wersja 3.44)");
+  const zleStrony = JEZYKI.filter((j) => { const h = stronaJ(j, { PAGES: "https://p", REPO: "https://r", VERSION: "1" }), kroki = (h.match(/<ol class="krok">(<li>.*?<\/li>){4}<\/ol>/) || []).length;
+    return /__[A-Z_]+__|\{\{|\*\*|`/.test(h) || !h.includes(`<html lang="${j}">`) || adresy(h).filter((u) => /buycoffee/i.test(u)).join() !== "https://buycoffee.to/adkick" || !/id="dane"/.test(h) || !/id="wsparcie"/.test(h) || !!kroki === (j === "pl") || /<(iframe|script|img)[^>]+src="(https?:)?\/\//i.test(h); });
+  check(!zleStrony.length, "strona AdKick: niepełna w językach " + zleStrony.join() + " (wersja 3.48)");
+  check(/Get-UICulture/.test(ins) && /jezyki\/\$lg\.txt/.test(ins) && !/[^\x00-\x7f]/.test(ins), "instalator: nie bierze tekstów w języku Windows (wersja 3.48)");
   // 3.46: reklama wycieczki na Onecie bez napisu „Materiał promocyjny” i paski zakupowe na Fakcie, Interii i Gazecie
   if (rd("site-static/registry.json")) check(/article:has\(> a\[rel~="nofollow"\]\)/.test(rd("site-static/onet.pl.css")) && /shopping-offers/.test(rd("site-static/fakt.pl.css")) && /#oferty/.test(rd("site-static/interia.pl.css")) && /div\.newspapers/.test(rd("site-static/gazeta.pl.css")), "niepodpisane reklamy na Onecie albo bloki zakupowe znowu widoczne (wersja 3.46)");
   // 3.47: kafle „Anzeige”/„Werbung” na portalach niemieckich i austriackich

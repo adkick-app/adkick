@@ -1,17 +1,16 @@
 const $ = (id) => document.getElementById(id);
 const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, (x) => { void chrome.runtime.lastError; r(x || {}); }));
 let tab, host = "";
-// Język (3.44): polski, gdy jest na liście języków przeglądarki, inaczej angielski. Teksty okienka: popup.html (data-en).
-const PL = (navigator.languages || [navigator.language]).some((l) => /^pl\b/i.test(l)), L = (pl, en) => (PL ? pl : en);
-const num = (x) => (PL ? x.replace(".", ",") : x);
-if (!PL) {
-  document.documentElement.lang = "en";
-  for (const e of document.querySelectorAll("[data-en],[data-en-title],[data-en-label]")) {
-    if (e.dataset.en) e.textContent = e.dataset.en;
-    if (e.dataset.enTitle) e.title = e.dataset.enTitle;
-    if (e.dataset.enLabel) e.setAttribute("aria-label", e.dataset.enLabel);
-  }
-}
+// Język (3.48): ten, w którym działa przeglądarka (domyślnie język systemu); teksty: build/jezyki/<kod>.txt → _locales. Brak języka = angielski.
+const T = (k, ...a) => chrome.i18n.getMessage(k, a.map(String)) || k;
+const J = T("jezyk"), UI = chrome.i18n.getUILanguage(), LOK = UI.toLowerCase().startsWith(J) ? UI : J;
+const L = (pl, en) => (J === "pl" ? pl : en); // tylko raport do zgłoszenia: czyta go autor, więc po polsku albo po angielsku
+const num = (x, m = 1) => (+x).toLocaleString(LOK, { minimumFractionDigits: m, maximumFractionDigits: m });
+document.documentElement.lang = J;
+for (const e of document.querySelectorAll("[data-i]")) e.textContent = T(e.dataset.i);
+for (const e of document.querySelectorAll("[data-i-title]")) e.title = T(e.dataset.iTitle);
+for (const e of document.querySelectorAll("[data-i-label]")) e.setAttribute("aria-label", T(e.dataset.iLabel));
+for (const o of document.querySelectorAll("#sleep option")) if (+o.value) o.textContent = new Intl.NumberFormat(LOK, { style: "unit", unit: +o.value < 60 ? "minute" : "hour" }).format(+o.value < 60 ? +o.value : +o.value / 60);
 
 const show = (s) => {
   document.body.toggleAttribute("data-stop", !!(s.off || s.paused)); // przy wyłączonym blokowaniu nie prosimy o wpłatę
@@ -19,25 +18,24 @@ const show = (s) => {
   const web = /^https?:/.test(tab?.url || "");
   $("here").disabled = !web || s.off;
   $("here").setAttribute("aria-checked", String(web && !s.paused && !s.off));
-  $("site").textContent = web ? s.site : L("Ta strona nie jest blokowana", "AdKick does not run on this page");
-  $("siteHint").textContent = s.paused ? L("Wstrzymane: reklamy i przyspieszenia wyłączone", "Paused: no ad blocking or speed-ups here") : L("Wyłącz, jeśli strona źle działa", "Turn off if the site misbehaves");
+  $("site").textContent = web ? s.site : T("tuNie");
+  $("siteHint").textContent = T(s.paused ? "tuStop" : "tuOpis");
 };
 const ago = (iso) => {
-  const h = (Date.now() - new Date(iso)) / 3600e3;
-  const g = Math.round(h), d = Math.round(h / 24);
-  return h < 1 ? L("przed chwilą", "just now") : h < 48 ? g + L(" godz. temu", g === 1 ? " hour ago" : " hours ago") : d + L(" dni temu", " days ago");
+  const h = (Date.now() - new Date(iso)) / 3600e3, f = new Intl.RelativeTimeFormat(LOK, { style: "short" });
+  return h < 1 ? T("teraz") : h < 48 ? f.format(-Math.round(h), "hour") : f.format(-Math.round(h / 24), "day");
 };
 // Stan: kiedy filtry były aktualizowane i czy automatyczna aktualizacja działa
 const health = (s) => {
   const el = $("hFilters");
-  if (!s.stamp) { el.textContent = L("Filtry: wersja wbudowana (brak automatycznej aktualizacji na tym komputerze)", "Filters: built-in version (no automatic updates on this computer)"); return; }
+  if (!s.stamp) { el.textContent = T("fWbud"); return; }
   const chk = s.check && s.check.checked;
   const stale = !chk || Date.now() - new Date(chk) > 3 * 86400e3;
-  el.textContent = L("Filtry z ", "Filters from ") + new Date(s.stamp.version).toLocaleDateString(L("pl-PL", undefined)) + L(" · sprawdzone ", " · checked ") + (chk ? ago(chk) : L("nigdy", "never")) + (s.check && !s.check.ok ? L(" (błąd)", " (error)") : "");
-  if (s.updateReady) el.textContent += L(" · nowa wersja włączy się sama za chwilę", " · the new version will start by itself in a moment");
+  el.textContent = T("fStan", new Date(s.stamp.version).toLocaleDateString(LOK), chk ? ago(chk) : T("nigdy")) + (s.check && !s.check.ok ? " (" + T("fBlad") + ")" : "");
+  if (s.updateReady) el.textContent += " · " + T("fNowa");
   // aktualizator sprzed 3.29 (bez pola v) czekał na zamknięcie przeglądarki i często nie instalował niczego
-  if (s.check && s.check.checked && !(s.check.v >= 2)) { el.classList.add("warn"); el.textContent += L(" · stary aktualizator: uruchom ponownie instalator ze strony projektu", " · old updater: run the installer from the project page again"); }
-  if (stale || (s.check && !s.check.ok)) { el.classList.add("warn"); el.title = (PL && s.check && s.check.msg) || L("Automatyczna aktualizacja nie działa", "Automatic updates are not working"); }
+  if (s.check && s.check.checked && !(s.check.v >= 2)) { el.classList.add("warn"); el.textContent += " · " + T("fStary"); }
+  if (stale || (s.check && !s.check.ok)) { el.classList.add("warn"); el.title = (J === "pl" && s.check && s.check.msg) || T("fNieDziala"); }
 };
 // YouTube: ile reklam usunięto u źródła, a ile mimo to dotarło do odtwarzacza (wtedy filtry mogą być nieaktualne)
 const ytHealth = async () => {
@@ -51,19 +49,19 @@ const ytHealth = async () => {
     const v = h.d === today ? h : { strip: 0, ads: 0, skip: 0 };
     const el = $("hYt");
     el.hidden = false;
-    el.textContent = L("YouTube dziś: usunięte reklamy ", "YouTube today: ads removed ") + (v.strip || 0) + L(" · przewinięte ", " · skipped ") + (v.ads || 0) + (v.enf ? L(" · okienka anty-adblock ", " · anti-adblock pop-ups ") + v.enf : "") + (v.heal ? L(" · naprawione zatrzymania filmu ", " · video stalls fixed ") + v.heal : "") + (v.kick ? L(" · odblokowane starty ", " · starts unblocked ") + v.kick : "");
+    el.textContent = [T("ytUsun", v.strip || 0, v.ads || 0), v.enf && T("ytAnty", v.enf), v.heal && T("ytNapr", v.heal), v.kick && T("ytStart", v.kick)].filter(Boolean).join(" · ");
     // Samodostrajanie (inject.js, sekcja 8): mediana czasu od kliknięcia do obrazu z ostatnich filmów
     const s = (q.s || []).slice().sort((a, b) => a - b);
     if (s.length >= 3) {
       const med = s[Math.floor(s.length / 2)] / 1000;
-      el.textContent += L(" · start filmu: ", " · video start: ") + num(med.toFixed(1)) + " s (" + L(s.length + " ost.", "last " + s.length) + ")";
+      el.textContent += " · " + T("ytFilm", num(med));
       if (med > 4) el.classList.add("warn");
     }
     const k = JSON.parse(sk || "[]").sort((a, b) => a - b);
-    if (k.length >= 5) el.textContent += L(" · przeskok na pasku: ", " · seeking: ") + num((k[k.length >> 1] / 1000).toFixed(1)) + " s";
-    if (lite) el.textContent += L(" · odchudzona strona (stopień " + lite + " z 3)", " · lighter page (level " + lite + " of 3)");
+    if (k.length >= 5) el.textContent += " · " + T("ytSkok", num(k[k.length >> 1] / 1000));
+    if (lite) el.textContent += " · " + T("ytLekka", lite);
     const c = JSON.parse(net || "[]").slice(-12).map((x) => x[1]).sort((x, y) => x - y);
-    if (c.length) el.textContent += L(" · łącze: ", " · connection: ") + Math.round(c[Math.floor(c.length * 0.7)] || c[c.length - 1]) + " Mb/s";
+    if (c.length) el.textContent += " · " + T("ytLacze", Math.round(c[Math.floor(c.length * 0.7)] || c[c.length - 1]));
     if ((v.ads || 0) > 3 && (v.ads || 0) > (v.strip || 0)) el.classList.add("warn");
   } catch (_) {}
 };
@@ -75,7 +73,7 @@ const siteHealth = async () => {
     if (!a.labels || Date.now() - a.labels > 7 * 864e5) return;
     const el = $("hYt");
     el.hidden = false;
-    el.textContent = L("Ta strona: wyłączone dodatkowe szukanie reklam po etykiecie (spowalniało przewijanie) – na 7 dni", "This site: the extra search for ad labels is off for 7 days (it slowed down scrolling)");
+    el.textContent = T("etykiety");
   } catch (_) {}
 };
 // Elementy ukryte ręcznie (picker.js → storage "u:<strona>", nakłada cosmetic.js – zmiany widać od razu)
@@ -84,22 +82,22 @@ const getUser = async () => { const o = await chrome.storage.local.get(userKey()
 const userRules = async () => {
   const l = host ? await getUser() : [];
   $("userRow").hidden = !l.length;
-  $("userN").textContent = L("Ukryte elementy: ", "Hidden elements: ") + l.length;
+  $("userN").textContent = T("ukrN", l.length);
 };
 const setUser = async (l) => { if (l.length) await chrome.storage.local.set({ [userKey()]: l }); else await chrome.storage.local.remove(userKey()); await userRules(); };
 $("undo").onclick = async () => setUser((await getUser()).slice(0, -1));
 $("undoAll").onclick = () => setUser([]);
 $("pick").onclick = async () => {
   try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["guard.js", "picker.js"] }); window.close(); }
-  catch (_) { $("pickHint").textContent = L("Na tej stronie przeglądarka nie pozwala działać wtyczkom", "The browser does not allow add-ons on this page"); $("pick").disabled = true; }
+  catch (_) { $("pickHint").textContent = T("nieWolno"); $("pick").disabled = true; }
 };
 // Czas wczytania tej strony, zmierzony przez przeglądarkę (nie szacunek)
 const pageSpeed = async () => {
   try {
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => { const n = performance.getEntriesByType("navigation")[0], f = performance.getEntriesByName("first-contentful-paint")[0]; return n && n.loadEventEnd ? [f ? f.startTime : 0, n.loadEventEnd] : null; } });
     if (!r || !r.result) return;
-    const s = (ms) => num((ms / 1000).toFixed(ms < 1000 ? 2 : 1)) + "\u00a0s", [obraz, calosc] = r.result;
-    $("speed").textContent = (obraz ? L("obraz po ", "visible in ") + s(obraz) + ", " : "") + L("całość po ", "loaded in ") + s(calosc);
+    const s = (ms) => new Intl.NumberFormat(LOK, { style: "unit", unit: "second", unitDisplay: "narrow", minimumFractionDigits: ms < 1000 ? 2 : 1, maximumFractionDigits: ms < 1000 ? 2 : 1 }).format(ms / 1000), [obraz, calosc] = r.result;
+    $("speed").textContent = obraz ? T("wczytano", s(obraz), s(calosc)) : T("wczytano1", s(calosc));
     $("speed").hidden = false;
   } catch (_) {}
 };
@@ -107,8 +105,8 @@ const pageSpeed = async () => {
 const regiony = (s) => {
   const j = (s.regiony && s.regiony.jezyki) || [];
   if (!j.length) return;
-  const n = new Intl.DisplayNames([L("pl", "en")], { type: "language" });
-  $("regHint").textContent = L("Dodatkowe reguły dla stron w językach: ", "Extra rules for sites in: ") + j.map((x) => n.of(x)).join(", ");
+  const n = new Intl.DisplayNames([LOK], { type: "language" });
+  $("regHint").textContent = T("filtryOpis", j.map((x) => n.of(x)).join(", "));
   $("regRow").hidden = false;
 };
 const changed = () => { $("note").style.display = "block"; $("note").scrollIntoView({ block: "nearest" }); };
@@ -151,7 +149,7 @@ $("all").onclick = async () => {
   if (!r) return;
   $("sleep").value = String(r.sleepMin);
   const today = new Date().toISOString().slice(0, 10);
-  if (r.slept && r.slept.d === today && r.slept.n) $("sleepHint").textContent = L("Dziś uśpione karty: " + r.slept.n + " (wczytają się po kliknięciu)", "Tabs put to sleep today: " + r.slept.n + " (they reload when clicked)");
+  if (r.slept && r.slept.d === today && r.slept.n) $("sleepHint").textContent = T("usypDzis", r.slept.n);
 })();
 $("sleep").onchange = () => send({ type: "ytx-sleep-set", min: +$("sleep").value });
 // Dodatkowe funkcje (storage "feat", brak wpisu = włączone). Odczytują je cosmetic.js, perms.js, speed.js, quality.js, sound.js.
@@ -172,7 +170,7 @@ $("sleep").onchange = () => send({ type: "ytx-sleep-set", min: +$("sleep").value
 $("lic").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL(L("licencje.html", "licenses.html")) }); window.close(); };
 // Dobrowolne wpłaty (3.39): zwykły link do strony AdKick, bez pobierania czegokolwiek z serwisu wpłat. Przycisk u góry jest zawsze,
 // prośba z uzasadnieniem po 3 dniach używania. „Nie teraz” chowa ją na 7 dni, przejście do wpłaty na 30 dni.
-const WSPARCIE = "https://adkick-app.github.io/adkick/#wsparcie";
+const WSPARCIE = "https://adkick-app.github.io/adkick/" + (J === "pl" ? "?pl" : J + "/") + "#wsparcie"; // strona w tym samym języku co okienko
 const wspCisza = (dni) => { $("wsp").hidden = true; return chrome.storage.local.set({ wspCisza: Date.now() + dni * 864e5 }); };
 $("wspLink").onclick = $("wspGo").onclick = async (e) => { e.preventDefault(); await wspCisza(30); await chrome.tabs.create({ url: WSPARCIE }); window.close(); };
 $("wspX").onclick = () => wspCisza(7);
@@ -220,7 +218,7 @@ $("report").onclick = async () => {
     }
   } catch (_) {}
   const t = out.join("\n");
-  try { await navigator.clipboard.writeText(t); $("repHint").textContent = L("Skopiowano – wklej (Ctrl+V) w wiadomości", "Copied – paste it (Ctrl+V) into your message"); }
-  catch (_) { $("repHint").textContent = L("Nie udało się skopiować", "Could not copy"); }
+  try { await navigator.clipboard.writeText(t); $("repHint").textContent = T("skopiowano"); }
+  catch (_) { $("repHint").textContent = T("nieSkop"); }
   window.__adkReport = t; // dla testów
 };

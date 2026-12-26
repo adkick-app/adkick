@@ -3,7 +3,7 @@
 # AdKick
 
 **English:** free, open source add-on for Chrome, Edge and Firefox that blocks ads and trackers and makes pages load faster. It does not collect or send any data.
-The interface is in English or Polish, depending on your browser language. **Install: https://adkick-app.github.io/adkick/en/** · Bug reports in English are welcome in Issues.
+The interface, website and installer come in 24 languages and follow the language of your browser and system. **Install: https://adkick-app.github.io/adkick/en/** · Bug reports in English are welcome in Issues.
 
 Darmowa, otwarta wtyczka do Chrome, Edge i Firefoksa: blokuje reklamy i elementy śledzące na stronach internetowych
 oraz przyspiesza ich wczytywanie. Nie zbiera i nie wysyła żadnych danych. **Instalacja i pliki: strona projektu na GitHub Pages** (link w opisie repozytorium).
@@ -18,8 +18,8 @@ oraz przyspiesza ich wczytywanie. Nie zbiera i nie wysyła żadnych danych. **In
 - `install/` – instalator i aktualizator dla Windows (Chrome/Edge): co 5 minut sprawdza, czy jest nowa wersja, i instaluje ją; wtyczka sama się przeładowuje.
 
 ## Języki
-Polski, gdy jest na liście języków przeglądarki, inaczej angielski. Okienko: tekst polski w `popup.html`, angielski w `data-en`; w skryptach `L("polski", "angielski")`;
-strona: `site-src/index.html` i `site-src/en.html`. Brak tłumaczenia zatrzymuje budowę (`build/guards.mjs`), a działanie sprawdza `node ci-test.mjs jezyk <wtyczka>`.
+24 języki: okienko w języku przeglądarki, instalator w języku Windows, strona według języków przeglądarki; brak języka = angielski. Wszystkie teksty są w `build/jezyki/<kod>.txt`
+(nowy język = nowy plik), szablon strony: `site-src/strona.html`. Brak tekstu zatrzymuje budowę (`build/guards.mjs`), a działanie sprawdza `node ci-test.mjs jezyk <wtyczka>`.
 
 ## Lokalnie
 ```

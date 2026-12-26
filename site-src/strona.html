@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="__J__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="__B__icons/32.png">
+<link rel="icon" type="image/svg+xml" href="__B__logo.svg">
+<link rel="apple-touch-icon" href="__B__icons/128.png">
+<title>{{sTytul}}</title>
+<meta name="description" content="{{opis}}">
+__ALT__
+<!--PL-->
+<script>
+// Język: pierwszy z listy języków przeglądarki (domyślnie język systemu), który mamy; żadnego = angielski.
+// „?pl” (wybór „Polski”) zostaje przy polskiej stronie; roboty wyszukiwarek też.
+if (!/^\?pl\b/.test(location.search) && !/bot|crawl|spider|slurp/i.test(navigator.userAgent)) {
+  const mam = "__KODY__".split(" "), j = (navigator.languages || [navigator.language]).map((l) => l.toLowerCase().split("-")[0]).map((l) => (l === "no" || l === "nn" ? "nb" : l)).find((l) => mam.includes(l)) || "en";
+  if (j !== "pl") location.replace(j + "/" + location.hash);
+}
+</script>
+<!--/PL-->
+<style>
+  :root { --bg:#16171a; --panel:#1f2125; --fg:#eceae4; --mut:#a3a19b; --line:#2e3036; --acc:#d4a843; --ok:#6bbf7a; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f4ef; --panel:#fff; --fg:#1c1c1c; --mut:#5d5b56; --line:#e3e0d8; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 10px; letter-spacing:-.01em; }
+  h1 img { vertical-align:-14px; margin-right:14px; }
+  h1 span { color:var(--acc); }
+  .lead { color:var(--mut); font-size:18px; margin:0 0 28px; }
+  .status { display:inline-flex; gap:8px; align-items:center; font-size:14px; color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin-bottom:32px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px; margin:0 0 18px; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  ol { margin:0; padding-left:22px; } li + li { margin-top:8px; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size:14px; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; margin:8px 0; white-space:pre-wrap; word-break:break-all; }
+  button.copy { font:inherit; font-size:14px; border:0; border-radius:6px; background:var(--acc); color:#1c1c1c; padding:6px 12px; cursor:pointer; font-weight:600; }
+  a { color:var(--acc); }
+  a.btn { display:inline-block; border-radius:6px; background:var(--acc); color:#1c1c1c; padding:8px 16px; font-weight:600; text-decoration:none; }
+  #wsparcie p:last-child { margin-bottom:0; }
+  .mut { color:var(--mut); font-size:14px; }
+  ul.feat { padding-left:20px; margin:0; } ul.feat li + li { margin-top:4px; }
+  .jezyk { float:right; margin-top:6px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; font-size:14px; }
+  .krok { margin:0 0 14px; }
+</style>
+</head>
+<body>
+<main>
+  <select class="jezyk" id="jezyk" aria-label="Language">__WYBOR__</select>
+  <h1><img src="__B__logo.svg" width="56" height="56" alt="">Ad<span>Kick</span></h1>
+  <p class="lead">{{sLead}}</p>
+  <div class="status"><span class="dot"></span><span id="st">AdKick __VERSION__</span></div>
+
+  <section>
+    <h2>Chrome, Edge, Brave, Opera (Windows)</h2>
+    <ol>
+      <li>{{sPs}}
+        <pre id="cmd">irm __PAGES__/__INST__ | iex</pre>
+        <button class="copy" data-copy="cmd">{{sKopiuj}}</button>
+      </li>
+      <li>{{sDev}}</li>
+      <li>{{sZal}}</li>
+    </ol>
+    <p class="mut">{{sAkt}} {{sOdinst}} <code>irm __PAGES__/__ODINST__ | iex</code>. {{sSkrypt}} <a href="__B____INST__">__INST__</a>.<br>
+    {{sInny __REPO__/releases/latest/download/adkick-chrome.zip}}</p>
+  </section>
+
+  <section>
+    <h2>{{sFfH}}</h2>
+    <p id="ff">{{sFf __REPO__/releases/latest/download/adkick-firefox.xpi}}</p>
+    <p class="mut">{{sFfPryw}}</p>
+  </section>
+
+  <section>
+    <p>{{sTesty __B__testy.html}}</p>
+    <h2>{{sRobi}}</h2>
+    <ul class="feat">
+      <li>{{sR1}}</li>
+      <li>{{sR2}}</li>
+      <li>{{sR3}}</li>
+      <li>{{sR4}}</li>
+      <li>{{sR5}}</li>
+      <li>{{sR6}}</li>
+    </ul>
+  </section>
+  <section id="wsparcie">
+    <h2>{{sWsp}}</h2>
+    <p>{{sWspP}}</p>
+    <div class="krok"><b>{{sJak}}</b></div>
+    <ol class="krok"><li>{{sJ1}}</li><li>{{sJ2}}</li><li>{{sJ3}}</li><li>{{sJ4}}</li></ol>
+    <p><a class="btn" href="https://buycoffee.to/adkick" target="_blank" rel="noopener">{{sWspBtn}}</a></p>
+    <p class="mut">{{sDobr}}</p>
+    <p class="mut" id="dane">{{sDane}}</p>
+  </section>
+  <p class="mut">{{sStopka __REPO__}} <a href="__B__adkick-zrodla.zip">{{sZrodla}}</a>.</p>
+</main>
+<script>
+  const T = __JS__, B = "__B__";
+  document.getElementById("jezyk").onchange = (e) => { location.href = e.target.value + location.hash; };
+  document.querySelectorAll("button.copy").forEach((b) => b.onclick = () => {
+    navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent.trim());
+    b.textContent = T.skop; setTimeout(() => (b.textContent = T.kopiuj), 1500);
+  });
+  fetch(B + "latest.json", { cache: "no-store" }).then((r) => r.json()).then((j) => {
+    document.getElementById("st").textContent = T.stan.replace("$1", j.version).replace("$2", new Date(j.built).toLocaleString((navigator.language || "").startsWith("__J__") ? navigator.language : "__J__", { dateStyle: "short", timeStyle: "short" }));
+  }).catch(() => {});
+  fetch(B + "adkick-firefox.xpi", { method: "HEAD" }).then((r) => { if (!r.ok) document.getElementById("ff").textContent = T.ff; }).catch(() => {});
+</script>
+</body>
+</html>
