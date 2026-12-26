@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { applyRegistry } from "./lib-manifest.mjs";
 import { buildFirefox } from "./firefox.mjs";
 import { kwarantanna, skrot, DNI } from "./bezpieczenstwo.mjs";
+import { buildSklep } from "./chrome-sklep.mjs";
 import { REGIONY, plikListy, niekomercyjna } from "./regiony.mjs";
 import { PLIKI as TEKSTY, zapiszLocales } from "./jezyki.mjs";
 
@@ -400,6 +401,7 @@ async function main() {
   fs.rmSync(STAGE, { recursive: true, force: true });
   report(true, "zaktualizowano"); // przed kopią dla Firefoksa – okienko pokazuje tam datę sprawdzenia filtrów
   try { buildFirefox(EXT, process.env.FF_DIR || path.join(DIR, "../dist/firefox"), process.env.FF_UPDATE_URL || ""); } catch (e) { log("Firefox: nie udało się odświeżyć kopii:", String(e.message || e)); }
+  try { buildSklep(EXT, process.env.SKLEP_DIR || path.join(path.dirname(process.env.FF_DIR ? path.resolve(process.env.FF_DIR) : path.join(DIR, "../dist/firefox")), path.basename(EXT) + "-sklep")); } catch (e) { fail("wersja do sklepu Chrome: " + String(e.message || e)); }
   log("ZAKTUALIZOWANO: reguł", total, JSON.stringify(lists));
 }
 

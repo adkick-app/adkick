@@ -699,7 +699,7 @@ async function langTest(c, extId, dir) {
       const sz=[...document.querySelectorAll('button,.row,.row>div>span')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth).map(e=>e.textContent.trim().slice(0,30));
       return {lang:document.documentElement.lang,h,sz,szer:document.documentElement.scrollWidth,wsp:!document.getElementById('wsp').hidden,t:document.body.innerText.replace(/\\s+/g,' '),ety:document.getElementById('here').getAttribute('aria-label')}})()`);
     ma(o.lang === j, "okienko w złym języku (" + o.lang + ", przeglądarka " + UI + ")");
-    ma(["tu", "wszedzie", "usyp", "licencje", "wspH"].every((x) => o.t.includes(t[x])) && o.ety === t.tu, "w okienku brakuje tekstów");
+    ma(["tu", "wszedzie", ...(fs.existsSync(path.join(dir, "quality.js")) ? ["usyp"] : []), "licencje", "wspH"].every((x) => o.t.includes(t[x])) && o.ety === t.tu, "w okienku brakuje tekstów");
     ma(o.wsp && o.h <= (process.platform === "win32" ? 600 : 680), "okienko z prośbą ma " + Math.round(o.h) + " px (najwyżej 600)");
     ma(process.platform !== "win32" || (!o.sz.length && o.szer <= 280), "napis się nie mieści: " + o.sz.join(" | ") + " " + o.szer);
     if (process.env.ZRZUTY) for (const [n, otw] of [["", false], ["-wiecej", true]]) {

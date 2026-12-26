@@ -9,6 +9,7 @@ function speedUp() {
   //    przewijania sterowanego przez stronę (extra.css) – to najdroższe w rysowaniu, a nic nie znika ani się nie przesuwa.
   if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) document.documentElement?.setAttribute("data-adk-lite", "1");
 
+//#POZA-SKLEPEM
   // 1) Prefetch po najechaniu: strona, w którą zaraz klikniesz, jest już pobierana (podobnie jak instant.page)
   //    Wyłącznik w okienku: storage feat.prefetch === false (dotyczy też 1a).
   let PF = true;
@@ -73,6 +74,7 @@ function speedUp() {
   document.addEventListener("pointerdown", (e) => { if (e.isTrusted && e.button === 0) aim(e, true); }, { passive: true, capture: true });
   document.addEventListener("mouseout", () => clearTimeout(timer), { passive: true, capture: true });
 
+//#KONIEC
   // 2a) Osadzone filmy YouTube (artykuły, fora, blogi): zamiast pełnego odtwarzacza (osobny proces, kilka MB
   //     skryptów, dziesiątki MB pamięci na KAŻDY film – nawet nieoglądany) lekka zaślepka z miniaturą w tej samej
   //     ramce (srcdoc), więc układ strony się nie zmienia. Kliknięcie = prawdziwy odtwarzacz, od razu gra.

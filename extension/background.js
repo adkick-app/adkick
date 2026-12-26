@@ -7,6 +7,7 @@ const dnr = chrome.declarativeNetRequest;
 // działał dalej stary proces w tle (na laptopie: z wersji 3.15 przy plikach 3.31), a z nim stare aktualizacje. Odświeża go dopiero
 // chrome.runtime.reload() – robimy to raz na wersję (tu albo, gdy kopia jest starsza niż 3.33, w naprawa.js).
 const WERSJA = "dev";
+//#POZA-SKLEPEM
 if (WERSJA !== "dev" && chrome.runtime.getManifest().version !== WERSJA) chrome.storage.local.get({ swFixed: "" }).then(async (o) => {
   const v = chrome.runtime.getManifest().version;
   if (o.swFixed === v) return;
@@ -14,6 +15,7 @@ if (WERSJA !== "dev" && chrome.runtime.getManifest().version !== WERSJA) chrome.
   chrome.runtime.reload();
 }).catch(() => {});
 
+//#KONIEC
 // ---------- Listy dla innych krajów (3.45) ----------
 // Pakiet kraju = zestaw reguł sieciowych (w manifeście wyłączony) + regiony/<id>/ (reguły stron, ogólne, scriptlety). Działa tylko dla języków
 // ustawionych w przeglądarce (chrome://settings/languages); wyłącznik w okienku: feat.region. Spis wpisuje update.mjs przy budowie:
@@ -376,8 +378,10 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     case "ytx-dirty": // karta z wpisanym tekstem – nie usypiać
       if (sender.tab) return reply((msg.on ? sessionStore.set({ [dirtyKey(sender.tab.id)]: 1 }) : sessionStore.remove(dirtyKey(sender.tab.id))).then(() => ({ ok: true })));
       return;
+//#POZA-SKLEPEM
     case "ytx-sleep-get": return reply(chrome.storage.local.get({ sleepMin: SLEEP_DEF, slept: {} }));
     case "ytx-sleep-set": return reply(chrome.storage.local.set({ sleepMin: +msg.min || 0 }).then(() => ({ ok: true })));
+//#KONIEC
     case "ytx-pause":
       return reply((async () => {
         const s = await loadState();
@@ -409,13 +413,16 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
 // to samo, co robi "Oszczędzanie pamięci" Chrome, tylko pewniej i wcześniej). Zostaje na pasku kart,
 // a po kliknięciu wczytuje się od nowa. Nigdy nie usypiamy: karty aktywnej, przypiętej, grającej dźwięk,
 // z wpisanym, niewysłanym tekstem (zgłasza to cosmetic.js) ani stron spoza http/https.
+//#POZA-SKLEPEM
 // słaby komputer (do 4 GB pamięci): nieużywane karty zasypiają po 15 min zamiast 30
 // 3.41: przy dużej pamięci (16 GB i więcej) po 4 godz. – na laptopie z 32 GB (19 wolne) zasypiało 30 kart dziennie i każda po powrocie
 // wczytywała się od nowa (wp.pl 2–5 s), a zwolniona pamięć nie była nikomu potrzebna. Starsze przeglądarki podają najwyżej 8.
 const RAM = navigator.deviceMemory || 8;
 const SLEEP_DEF = RAM <= 4 ? 15 : RAM >= 16 ? 240 : 60;
+//#KONIEC
 const dirtyKey = (id) => "dirty:" + id;
 const sessionStore = chrome.storage.session || chrome.storage.local;
+//#POZA-SKLEPEM
 const sleepTabs = async () => {
   const { sleepMin = SLEEP_DEF } = await chrome.storage.local.get("sleepMin");
   if (!sleepMin || !chrome.tabs.discard) return;
@@ -434,7 +441,9 @@ const sleepTabs = async () => {
     await chrome.storage.local.set({ slept: { d, n: (slept.d === d ? slept.n || 0 : 0) + n } });
   }
 };
+//#KONIEC
 chrome.tabs.onRemoved.addListener((id) => { sessionStore.remove(dirtyKey(id)).catch(() => {}); });
+//#POZA-SKLEPEM
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "ytx-sleep") sleepTabs().catch(() => {}); });
 const sleepAlarm = () => chrome.alarms.get("ytx-sleep").then((a) => { if (!a) chrome.alarms.create("ytx-sleep", { periodInMinutes: 5, delayInMinutes: 5 }); }).catch(() => {});
 sleepAlarm();
@@ -444,12 +453,14 @@ if (!chrome.runtime.getManifest().browser_specific_settings) {
   chrome.alarms.onAlarm.addListener((a) => { if (a.name === "ytx-upd") { pilnuj(Date.now() - 180000, { active: true }).catch(() => {}); checkUpdate().catch(() => {}); } });
 }
 
+//#KONIEC
 // ---------- Samonaprawa i samoaktualizacja ----------
 // Aktualizator (Harmonogram zadań, co 5 min) podmienia pliki na dysku, build-stamp.json na samym końcu. Gdy wtyczka
 // zobaczy nowy znacznik, przeładowuje się sama (3.29). Wcześniej czekaliśmy na zamknięcie przeglądarki – na wielu
 // komputerach nie następowało nigdy: Edge ("Zwiększanie szybkości uruchamiania") i Chrome zostają w tle bez okien.
 // (Awarie z wersji 2.6 miały inną przyczynę: tysiące wzorców adresów w manifeście, usunięte w 2.7.)
 const readFile = (f) => fetch(chrome.runtime.getURL(f), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+//#POZA-SKLEPEM
 const checkUpdate = async () => {
   const stamp = await readFile("build-stamp.json");
   const { loadedStamp } = await chrome.storage.local.get({ loadedStamp: "" });
@@ -472,6 +483,7 @@ const checkUpdate = async () => {
   await chrome.storage.local.set({ reloadedFor: stamp.version, dirtyKeep: keep, przeladAt: Date.now() });
   chrome.runtime.reload();
 };
+//#KONIEC
 // Strażnik: reguły blokady mają być włączone (chyba że wyłączyłeś je w okienku), pauzy zsynchronizowane
 const selfHeal = async () => {
   const s = await loadState();
@@ -582,6 +594,10 @@ const konfiguruj = (powod) => (konfQ = konfQ.then(() => setup(powod)).catch(() =
 
 // Karty YouTube otwarte PRZED wczytaniem/aktualizacją wtyczki nie mają jej skryptów (Chrome dodaje je tylko
 // nowo ładowanym stronom) – wstrzykujemy je od razu, żeby reklamy nie przechodziły do odświeżenia karty.
+const YT_PLIKI = ["yt-rules.js", "inject.js"];
+//#POZA-SKLEPEM
+YT_PLIKI.unshift("quality.js");
+//#KONIEC
 const injectExisting = async () => {
   const { dirtyKeep } = await chrome.storage.local.get({ dirtyKeep: null });
   if (dirtyKeep) { await sessionStore.set(dirtyKeep).catch(() => {}); await chrome.storage.local.remove("dirtyKeep"); }
@@ -594,7 +610,7 @@ const injectExisting = async () => {
   for (const t of tabs) {
     const target = { tabId: t.id };
     try {
-      await chrome.scripting.executeScript({ target, files: ["quality.js", "yt-rules.js", "inject.js"], world: "MAIN" });
+      await chrome.scripting.executeScript({ target, files: YT_PLIKI, world: "MAIN" });
       await chrome.scripting.executeScript({ target, files: ["content.js"] });
       await chrome.scripting.insertCSS({ target, files: ["styles.css"] });
     } catch (_) {}
@@ -602,5 +618,8 @@ const injectExisting = async () => {
 };
 chrome.runtime.onInstalled.addListener(() => { konfiguruj("installed"); injectExisting(); });
 chrome.runtime.onStartup.addListener(() => {}); // samo budzi proces w tle; resztę robi rozruch()
+//#POZA-SKLEPEM
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "ytx-maint") selfHeal().then(checkUpdate).catch(() => {}); });
+//#KONIEC
+//#SKLEP: chrome.alarms.onAlarm.addListener((a) => { if (a.name === "ytx-maint") selfHeal().catch(() => {}); });
 rozruch().catch(() => {});

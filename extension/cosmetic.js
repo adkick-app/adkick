@@ -275,6 +275,7 @@
   }, () => {});
   send({ type: "ytx-init", host, hostOnly: HOSTONLY }).then((r) => {
     self.__ytxInitMs = Math.round(performance.now() - t0); self.__ytxInitAt = Math.round(performance.now()); self.__ytxT0 = Math.round(t0); // diagnostyka: czas do wstrzyknięcia CSS
+//#POZA-SKLEPEM
     // proces w tle z innej wersji niż skrypty (Chrome trzyma jego starą kopię) – jednorazowe odświeżenie, patrz naprawa.js
     try {
       if (window.top === window && r.w !== "dev" && r.w !== chrome.runtime.getManifest().version) {
@@ -283,6 +284,7 @@
         document.documentElement.appendChild(f); setTimeout(() => f.remove(), 8000);
       }
     } catch (_) {}
+//#KONIEC
     if (r.paused) { ftStop(); userOff = true; paint(); document.documentElement.setAttribute("data-adk-off", ""); if (cached) cached.remove(); cached = 1; stopped = true; unwatch(); seenI.clear(); seenC.clear(); seenS.clear(); queue.length = 0; pend = []; resolve({ paused: true }); return; }
     addStyle(r.css);
     ftSet(r.txt);

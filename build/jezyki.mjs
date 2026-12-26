@@ -16,13 +16,17 @@ export const PLIKI = JEZYKI.map((j) => path.join(TXT, j + ".txt"));
 export const teksty = (j) => Object.fromEntries(fs.readFileSync(path.join(TXT, j + ".txt"), "utf8").split(/\r?\n/).filter(Boolean).map((l) => { const i = l.indexOf(" = "); return [l.slice(0, i), l.slice(i + 3).trim()]; }));
 export const strony = (k) => /^s[A-Z]/.test(k), instalatora = (k) => /^i[A-Z0-9]/.test(k);
 
+// ten sam tekst pod kodami, których używa Chrome i jego sklep (portugalski ma tam dwie odmiany, norweski – kod „no”)
+const ODMIANY = { pt: ["pt_BR", "pt_PT"], nb: ["no"] };
 export function zapiszLocales(ext) {
   fs.rmSync(path.join(ext, "_locales"), { recursive: true, force: true });
   for (const j of JEZYKI) {
     const w = { jezyk: { message: j } };
     for (const [k, v] of Object.entries(teksty(j))) if (!strony(k) && !instalatora(k)) w[k] = { message: v };
-    fs.mkdirSync(path.join(ext, "_locales", j), { recursive: true });
-    fs.writeFileSync(path.join(ext, "_locales", j, "messages.json"), JSON.stringify(w, null, 1));
+    for (const k of [j, ...(ODMIANY[j] || [])]) {
+      fs.mkdirSync(path.join(ext, "_locales", k), { recursive: true });
+      fs.writeFileSync(path.join(ext, "_locales", k, "messages.json"), JSON.stringify(w, null, 1));
+    }
   }
 }
 
@@ -43,7 +47,7 @@ export function strona(j, { PAGES = "", REPO = "", VERSION = "" } = {}) {
     .replaceAll("__JS__", JSON.stringify({ stan: t.sStan, kopiuj: t.sKopiuj, skop: t.sSkop, ff: t.sFfBrak }).replace(/</g, "\\u003c"))
     .replaceAll("__ALT__", JEZYKI.map((x) => `<link rel="alternate" hreflang="${x}" href="__PAGES__/${x === "pl" ? "" : x + "/"}">`).join("\n") + '\n<link rel="alternate" hreflang="x-default" href="__PAGES__/en/">')
     .replaceAll("__KODY__", JEZYKI.join(" ")).replaceAll("__WYBOR__", wybor).replaceAll("__INST__", pl ? "zainstaluj.ps1" : "install.ps1").replaceAll("__ODINST__", pl ? "odinstaluj.ps1" : "uninstall.ps1")
-    .replaceAll("__JW__", ang ? "en" : j).replaceAll("__J__", j).replaceAll("__B__", B).replaceAll("__PAGES__", PAGES).replaceAll("__REPO__", REPO).replaceAll("__VERSION__", VERSION);
+    .replaceAll("__PRYWK__", pl ? "#pl" : "").replaceAll("__PRYW__", pl ? "Polityka prywatności" : "Privacy policy").replaceAll("__JW__", ang ? "en" : j).replaceAll("__J__", j).replaceAll("__B__", B).replaceAll("__PAGES__", PAGES).replaceAll("__REPO__", REPO).replaceAll("__VERSION__", VERSION);
 }
 export const instalator = (j) => Object.entries(teksty(j)).filter(([k]) => instalatora(k)).map(([k, v]) => k + " = " + v).join("\n") + "\n";
 
@@ -59,6 +63,12 @@ export function opisySklepu(s) {
   return s;
 }
 
+// Długi opis do sklepu Chrome: tylko to, co jest w wersji sklepowej (bez jakości filmów, usypiania kart itd.)
+export const opisChrome = (j) => {
+  const t = teksty(j), c = (x) => x.replace(/\*\*|`/g, "").replace(/\[(.+?)\]/g, "$1");
+  return [c(t.sLead), t.sRobi + ":\n" + [t.sR1, t.sR2, t.sR3, t.linki + ": " + t.linkiOpis + ".", t.zostala + " " + t.zostalaOpis + "."].map((x) => "• " + c(x)).join("\n"), t.sR6 + " GPL-3.0."].join("\n\n") + "\n";
+};
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , co, dokad] = process.argv;
   if (co === "strona" && dokad) {
@@ -68,9 +78,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       fs.writeFileSync(path.join(kat, "index.html"), strona(j, process.env));
       fs.writeFileSync(path.join(dokad, "jezyki", j + ".txt"), instalator(j));
     }
+    fs.writeFileSync(path.join(dokad, "privacy.html"), fs.readFileSync(path.join(DIR, "../site-src/privacy.html"), "utf8").replaceAll("__REPO__", process.env.REPO || ""));
     console.log("strona: " + JEZYKI.length + " języków");
   } else if (co === "sklep") {
     const p = path.join(DIR, "podpis", "sklep.json");
     fs.writeFileSync(p, JSON.stringify(opisySklepu(JSON.parse(fs.readFileSync(p, "utf8"))), null, 1));
+  } else if (co === "chrome" && dokad) {
+    fs.mkdirSync(dokad, { recursive: true });
+    for (const j of JEZYKI) fs.writeFileSync(path.join(dokad, j + ".txt"), opisChrome(j));
   } else { console.log("node jezyki.mjs strona <katalog> | sklep"); process.exit(2); }
 }

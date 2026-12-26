@@ -10,8 +10,10 @@ document.documentElement.lang = J;
 for (const e of document.querySelectorAll("[data-i]")) e.textContent = T(e.dataset.i);
 for (const e of document.querySelectorAll("[data-i-title]")) e.title = T(e.dataset.iTitle);
 for (const e of document.querySelectorAll("[data-i-label]")) e.setAttribute("aria-label", T(e.dataset.iLabel));
+//#POZA-SKLEPEM
 for (const o of document.querySelectorAll("#sleep option")) if (+o.value) o.textContent = new Intl.NumberFormat(LOK, { style: "unit", unit: +o.value < 60 ? "minute" : "hour" }).format(+o.value < 60 ? +o.value : +o.value / 60);
 
+//#KONIEC
 const show = (s) => {
   document.body.toggleAttribute("data-stop", !!(s.off || s.paused)); // przy wyłączonym blokowaniu nie prosimy o wpłatę
   $("all").setAttribute("aria-checked", String(!s.off));
@@ -25,10 +27,13 @@ const ago = (iso) => {
   const h = (Date.now() - new Date(iso)) / 3600e3, f = new Intl.RelativeTimeFormat(LOK, { style: "short" });
   return h < 1 ? T("teraz") : h < 48 ? f.format(-Math.round(h), "hour") : f.format(-Math.round(h / 24), "day");
 };
+const ZE_SKLEPU = false; // wersje do sklepów wpisują tu true (build/chrome-sklep.mjs)
 // Stan: kiedy filtry były aktualizowane i czy automatyczna aktualizacja działa
 const health = (s) => {
   const el = $("hFilters");
   if (!s.stamp) { el.textContent = T("fWbud"); return; }
+  // wersja ze sklepu: aktualizuje ją przeglądarka, więc liczy się tylko data filtrów
+  if (ZE_SKLEPU) { el.textContent = T("fStan", new Date(s.stamp.version).toLocaleDateString(LOK), "").split(" · ")[0]; return; }
   const chk = s.check && s.check.checked;
   const stale = !chk || Date.now() - new Date(chk) > 3 * 86400e3;
   el.textContent = T("fStan", new Date(s.stamp.version).toLocaleDateString(LOK), chk ? ago(chk) : T("nigdy")) + (s.check && !s.check.ok ? " (" + T("fBlad") + ")" : "");
@@ -143,6 +148,7 @@ $("all").onclick = async () => {
   show(await send({ type: "ytx-off", host, on }));
   changed();
 };
+//#POZA-SKLEPEM
 // Usypianie kart: ustawienie i licznik z dziś
 (async () => {
   const r = await send({ type: "ytx-sleep-get" });
@@ -152,6 +158,7 @@ $("all").onclick = async () => {
   if (r.slept && r.slept.d === today && r.slept.n) $("sleepHint").textContent = T("usypDzis", r.slept.n);
 })();
 $("sleep").onchange = () => send({ type: "ytx-sleep-set", min: +$("sleep").value });
+//#KONIEC
 // Dodatkowe funkcje (storage "feat", brak wpisu = włączone). Odczytują je cosmetic.js, perms.js, speed.js, quality.js, sound.js.
 (async () => {
   const { feat = {} } = await chrome.storage.local.get("feat");

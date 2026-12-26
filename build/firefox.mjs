@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { zeSklepu } from "./chrome-sklep.mjs";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Firefox ma osobne rodzaje zapytań: obrazy z srcset/<picture> to "imageset", a sendBeacon to "beacon"
 // (w Chrome: "image" i "ping"). Bez dopisania ich reklamy w <picture> i pingi śledzące przechodziły.
@@ -28,6 +29,7 @@ export function buildFirefox(SRC = path.resolve(DIR, "../dist/chrome"), OUT = pa
   m.browser_specific_settings = { gecko: { id: "czysty-odtwarzacz@github", strict_min_version: "128.0", data_collection_permissions: { required: ["none"] } } }; // wtyczka nie zbiera danych (wymagana deklaracja)
   m.browser_specific_settings.gecko_android = { strict_min_version: "128.0" }; // Firefox na telefonie (3.31)
   if (updateUrl) m.browser_specific_settings.gecko.update_url = updateUrl; // aktualizacje z GitHub Pages
+  else zeSklepu(TMP); // sklep Mozilli
   for (const c of m.content_scripts) delete c.match_origin_as_fallback;
   fs.writeFileSync(mf, JSON.stringify(m, null, 2));
   {

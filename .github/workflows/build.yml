@@ -278,7 +278,7 @@ jobs:
           for f in zainstaluj odinstaluj; do sed "s|__PAGES__|$PAGES|g; s|__REPO__|$REPO|g; s|__SHA_AKT__|$SHA_AKT|g" "install/$f.ps1" > "site/$f.ps1"; done
           cp site/zainstaluj.ps1 site/install.ps1; cp site/odinstaluj.ps1 site/uninstall.ps1
           PAGES="$PAGES" REPO="$REPO" VERSION="$VER" node build/jezyki.mjs strona site
-          if grep -nE '__[A-Z_]+__|\{\{' site/*.ps1 site/index.html site/*/index.html; then echo "niepodmieniony znacznik"; exit 1; fi
+          if grep -nE '__[A-Z_]+__|\{\{' site/*.ps1 site/index.html site/privacy.html site/*/index.html; then echo "niepodmieniony znacznik"; exit 1; fi
           cp site-src/logo.svg site/ && cp -r extension/icons site/icons
           cp dist/chrome/update-check.json site/status.json
           cp build/kwarantanna.json site/kwarantanna.json
@@ -302,6 +302,18 @@ jobs:
           if [ -f naprawy.json ]; then cp naprawy.json site/naprawy.json; fi
           touch site/.nojekyll
           ls -la site
+
+      - name: Paczka do sklepu Chrome (do ręcznego wysłania; błąd nie zatrzymuje zwykłego wydania)
+        id: sklepchrome
+        continue-on-error: true
+        run: |
+          set -e
+          node build/chrome-sklep.mjs dist/chrome dist/chrome-sklep
+          node -e "import('./build/guards.mjs').then(m=>{const w=m.runSklep('dist/chrome-sklep');console.log('wersja do sklepu Chrome:',w.length?w:'OK');process.exit(w.length?1:0)})"
+          (cd dist/chrome-sklep && zip -qr -X ../../adkick-sklep-chrome.zip . -x "_metadata/*")
+      - if: steps.sklepchrome.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: sklep-chrome, path: adkick-sklep-chrome.zip, retention-days: 14 }
 
       # to samo co actions/upload-pages-artifact, ale bez akcji, która w środku używa innej, nieprzypiętej do sumy
       - if: github.ref == 'refs/heads/main'

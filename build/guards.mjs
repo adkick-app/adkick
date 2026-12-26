@@ -2,6 +2,7 @@
 // wersji, w której wrócił. Uruchamiane w bramce CI (ci-test.mjs gate) na zbudowanej wtyczce.
 //   node guards.mjs <katalog_wtyczki>
 import fs from "node:fs";
+import { ZBEDNE } from "./chrome-sklep.mjs";
 import { JEZYKI, teksty, strona as stronaJ } from "./jezyki.mjs";
 import path from "node:path";
 import { zlaRegula, chroniona } from "./bezpieczenstwo.mjs";
@@ -267,6 +268,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   const zleStrony = JEZYKI.filter((j) => { const h = stronaJ(j, { PAGES: "https://p", REPO: "https://r", VERSION: "1" }), kroki = (h.match(/<ol class="krok">(<li>.*?<\/li>){4}<\/ol>/) || []).length;
     return /__[A-Z_]+__|\{\{|\*\*|`/.test(h) || !h.includes(`<html lang="${j}">`) || adresy(h).filter((u) => /buycoffee/i.test(u)).join() !== "https://buycoffee.to/adkick" || !/id="dane"/.test(h) || !/id="wsparcie"/.test(h) || !!kroki === (j === "pl") || !h.includes(teksty(j === "pl" ? "pl" : "en").sWspBtn) || /<(iframe|script|img)[^>]+src="(https?:)?\/\//i.test(h); });
   check(!zleStrony.length, "strona AdKick: niepełna w językach " + zleStrony.join() + " (wersja 3.48)");
+  const pryw = fs.readFileSync(new URL("../site-src/privacy.html", import.meta.url), "utf8");
+  check(/does not collect, send, sell or share any data/.test(pryw) && /Limited Use/.test(pryw) && /id="pl"/.test(pryw) && /privacy\.html/.test(strona) && !/@/.test(pryw.replace(/@media/g, "")), "polityka prywatności: brak wersji angielskiej lub polskiej albo widoczny e-mail (wersja 3.50)");
   check(/Get-UICulture/.test(ins) && /jezyki\/\$lg\.txt/.test(ins) && !/[^\x00-\x7f]/.test(ins), "instalator: nie bierze tekstów w języku Windows (wersja 3.48)");
   // 3.46: reklama wycieczki na Onecie bez napisu „Materiał promocyjny” i paski zakupowe na Fakcie, Interii i Gazecie
   if (rd("site-static/registry.json")) check(/article:has\(> a\[rel~="nofollow"\]\)/.test(rd("site-static/onet.pl.css")) && /shopping-offers/.test(rd("site-static/fakt.pl.css")) && /#oferty/.test(rd("site-static/interia.pl.css")) && /div\.newspapers/.test(rd("site-static/gazeta.pl.css")), "niepodpisane reklamy na Onecie albo bloki zakupowe znowu widoczne (wersja 3.46)");
@@ -302,6 +305,19 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   return fails;
 }
 
+// Wersja do sklepu Chrome (3.50): bez funkcji spoza jednego celu, bez samoaktualizacji i zbędnych uprawnień. Zwykli strażnicy też działają –
+// pomijamy tylko te, które pilnują wyciętych funkcji.
+const WYCIETE = /quality\.js|sound\.js|usypianie kart|karty zasypiają|jakość zmieniana|telefon: strona mobilna bez wyboru jakości|nie wczytuje sama nowej wersji|stary proces w tle nie odświeży|za rzadko sprawdza, czy aktualizator|wstępnego wczytywania|wyłączników funkcji dodatkowych|wyłączniki funkcji dodatkowych|przeładowanie wtyczki bez zapisu chwili/;
+export function runSklep(dir) {
+  const w = runGuards(dir).filter((x) => !WYCIETE.test(x)), rd = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch (_) { return ""; } }, check = (ok, co) => { if (!ok) w.push("sklep Chrome: " + co); };
+  const pliki = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).replace(/\\/g, "/")).filter((f) => !/^_metadata/.test(f) && fs.statSync(path.join(dir, f)).isFile()), m = JSON.parse(rd("manifest.json")), kod = pliki.filter((f) => /^[^/]+\.js$/.test(f)).map(rd).join("\n").replace(/(^|\s)\/\/ .*$/gm, "");
+  check(!pliki.some((f) => ZBEDNE.includes(f) || /^bg-/.test(f)) && m.background.service_worker === "background.js", "zostały zbędne pliki");
+  check(m.permissions.join() === "declarativeNetRequest,scripting,storage,activeTab,alarms" && !m.update_url, "zbędne uprawnienie: " + m.permissions);
+  check(!/runtime\.reload\(|tabs\.discard|checkUpdate|sleepTabs|speculationrules"?;|quality\.js|#POZA-SKLEPEM|\bnew Function\(|[^\w.]eval\(/.test(kod), "zostały wycięte funkcje albo kod z tekstu");
+  check(/const ZE_SKLEPU = true;/.test(rd("popup.js")) && !/data-feat="(ytq|ytsound|prefetch)"|id="sleep"/.test(rd("popup.html")), "okienko pokazuje wycięte funkcje");
+  check(m.content_scripts.every((c) => [...(c.js || []), ...(c.css || [])].every((f) => pliki.includes(f))) && m.declarative_net_request.rule_resources.every((r) => pliki.includes(r.path.replace(/^\//, ""))), "manifest wskazuje brakujący plik");
+  return w;
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1"))) {
   const f = runGuards(process.argv[2] || "../extension");
   if (f.length) { console.log("Strażnicy regresji NIEUDANI:\n - " + f.join("\n - ")); process.exit(1); }
