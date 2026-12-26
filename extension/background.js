@@ -1,7 +1,7 @@
 // Service worker: kosmetyka (ukrywanie reklam) wstrzykiwana tylko gdy pasuje do strony, pauza na stronie,
 // globalny wyłącznik i licznik blokad na ikonie.
 // wszystkie zestawy reguł z manifestu (listy są dzielone na części: easylist_1, easylist_2…)
-const RULESETS = (chrome.runtime.getManifest().declarative_net_request?.rule_resources || []).map((r) => r.id);
+const RULESETS = (chrome.runtime.getManifest().declarative_net_request?.rule_resources || []).filter((r) => r.enabled).map((r) => r.id);
 const dnr = chrome.declarativeNetRequest;
 // Wersja wpisywana przy budowie. Chrome trzyma własną kopię TEGO pliku: po podmianie wtyczki przy zamkniętej przeglądarce
 // działał dalej stary proces w tle (na laptopie: z wersji 3.15 przy plikach 3.31), a z nim stare aktualizacje. Odświeża go dopiero
@@ -14,23 +14,68 @@ if (WERSJA !== "dev" && chrome.runtime.getManifest().version !== WERSJA) chrome.
   chrome.runtime.reload();
 }).catch(() => {});
 
+// ---------- Listy dla innych krajów (3.45) ----------
+// Pakiet kraju = zestaw reguł sieciowych (w manifeście wyłączony) + regiony/<id>/ (reguły stron, ogólne, scriptlety). Działa tylko dla języków
+// ustawionych w przeglądarce (chrome://settings/languages); wyłącznik w okienku: feat.region. Spis wpisuje update.mjs przy budowie:
+// { id, lang: [języki], k: są reguły stron, r: są reguły regex, js: ["main", "isolated"] }.
+const REGIONY = [];
+const REGION_MAX = 6; // Firefox pozwala włączyć 20 zestawów, 12 zajmują główne
+let regP = null;
+const jezyki = () => chrome.i18n.getAcceptLanguages().catch(() => navigator.languages || []).then((l) => [...new Set(l.map((x) => x.toLowerCase().split("-")[0]))]);
+const dlaJezykow = async () => { const l = await jezyki(); return l.flatMap((j) => REGIONY.filter((r) => r.lang.includes(j))).filter((r, i, a) => a.indexOf(r) === i).slice(0, REGION_MAX); };
+// pakiety włączone teraz (raz na wybudzenie procesu w tle)
+const regiony = () => (regP ||= (REGIONY.length ? Promise.all([dlaJezykow(), chrome.storage.local.get({ feat: {} })]).then(([l, o]) => (o.feat.region === false ? [] : l)) : Promise.resolve([])).catch(() => []));
+const syncRegiony = async () => {
+  if (!REGIONY.length) return;
+  regP = null;
+  const s = await loadState(), l = s.off ? [] : await regiony(), chce = l.map((r) => r.id);
+  const { regOst = "" } = await chrome.storage.local.get("regOst");
+  if (regOst !== chce.join()) { await forgetAll(); await chrome.storage.local.set({ regOst: chce.join() }); } // zmiana języka: pamięć stron od nowa
+  const on = (await dnr.getEnabledRulesets()).filter((id) => REGIONY.some((r) => r.id === id));
+  const plus = chce.filter((id) => !on.includes(id)), minus = on.filter((id) => !chce.includes(id));
+  if (minus.length) await dnr.updateEnabledRulesets({ disableRulesetIds: minus }).catch(() => {});
+  for (const id of plus) await dnr.updateEnabledRulesets({ enableRulesetIds: [id] }).catch(() => {}); // osobno: jeden odrzucony nie blokuje reszty
+  // scriptlety: rejestracja trwa do aktualizacji wtyczki
+  const js = l.flatMap((r) => r.js.map((w) => ({ id: "reg-" + r.id + "-" + w, js: ["regiony/" + r.id + "/" + w + ".js"], matches: ["<all_urls>"], runAt: "document_start", allFrames: true, world: w === "main" ? "MAIN" : "ISOLATED", persistAcrossSessions: true })));
+  const jest = (await chrome.scripting.getRegisteredContentScripts()).map((x) => x.id).filter((id) => id.startsWith("reg-"));
+  const zbedne = jest.filter((id) => !js.some((x) => x.id === id)), nowe = js.filter((x) => !jest.includes(x.id));
+  if (zbedne.length) await chrome.scripting.unregisterContentScripts({ ids: zbedne });
+  if (nowe.length) await chrome.scripting.registerContentScripts(nowe);
+};
+// wyłącznik w okienku działa od razu
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area === "local" && ch.feat && (ch.feat.oldValue?.region === false) !== (ch.feat.newValue?.region === false)) { regP = null; konfQ = konfQ.then(syncRegiony).then(syncRegexRules).catch(() => {}); }
+});
+
 // ---------- Dane kosmetyki (ładowane leniwie po wybudzeniu) ----------
 let dataP = null;
 const getJSON = (f) => fetch(chrome.runtime.getURL(f)).then((r) => (f.endsWith(".css") ? r.text() : r.json())).catch(() => (f.endsWith(".css") ? "" : {}));
 // (ogólny CSS "zawsze" + extra.css są statyczne w manifeście – przeglądarka dołącza je od pierwszej klatki)
-const loadIndex = () => (dataP ||= getJSON("generic-index.json").then((x) => (x.c && x.i ? x : { i: {}, c: {} })));
+const pusty = (x) => (x.c && x.i ? x : { i: {}, c: {} });
+const loadIndex = () => (dataP ||= getJSON("generic-index.json").then(pusty));
+const ogolneP = new Map(); // pakiet kraju → jego ogólne reguły
+const loadIndeksy = async () => {
+  const l = (await regiony()).filter((r) => r.k);
+  for (const r of l) if (!ogolneP.has(r.id)) ogolneP.set(r.id, getJSON("regiony/" + r.id + "/ogolne.json").then(pusty));
+  return Promise.all([loadIndex(), ...l.map((r) => ogolneP.get(r.id))]);
+};
 // 3.35: reguły stron w 64 małych plikach (cosmetic/00–63.json) – proces w tle po każdym wybudzeniu rozpakowywał 2,2 MB danych
 // wszystkich stron świata, zanim odpowiedział jednej. Numer pliku liczy się z nazwy domeny (tak samo w build.mjs).
 const koszyk = (d) => { let n = 0; for (let i = 0; i < d.length; i++) n = (n * 31 + d.charCodeAt(i)) >>> 0; return n % 64; };
 const koszP = new Map();
-const loadKosz = (n) => {
-  if (!koszP.has(n)) koszP.set(n, getJSON("cosmetic/" + String(n).padStart(2, "0") + ".json"));
-  return koszP.get(n);
+const loadKosz = (dir, n) => {
+  const f = dir + "/" + String(n).padStart(2, "0") + ".json";
+  if (!koszP.has(f)) koszP.set(f, getJSON(f));
+  return koszP.get(f);
 };
 const loadHost = async (host) => {
   const l = suffixes(host), d = { hosts: {}, exc: {}, proc: {} };
-  const k = await Promise.all(l.map((h) => loadKosz(koszyk(h))));
-  l.forEach((h, i) => { const x = k[i]; for (const [n, z, key] of [["hosts", x.h, h], ["exc", x.e, h], ["proc", x.p, h], ["proc", x.p, "~" + h]]) if (z && Object.prototype.hasOwnProperty.call(z, key)) d[n][key] = z[key]; });
+  // pakiety krajów mają po 8 plików zamiast 64 (build/regiony.mjs, KOSZE)
+  const zr = [["cosmetic", 64], ...(await regiony()).filter((r) => r.k).map((r) => ["regiony/" + r.id, 8])];
+  await Promise.all(zr.flatMap(([dir, ile]) => l.map(async (h) => {
+    const x = await loadKosz(dir, koszyk(h) % ile);
+    for (const [n, z, key] of [["hosts", x.h, h], ["exc", x.e, h], ["proc", x.p, h], ["proc", x.p, "~" + h]]) if (z && Object.prototype.hasOwnProperty.call(z, key)) d[n][key] = d[n][key] ? d[n][key].concat(z[key]) : z[key];
+  })));
   return d;
 };
 
@@ -83,8 +128,9 @@ const syncRegexRules = async () => {
     await chrome.storage.local.set({ regexVer: "" });
     return;
   }
-  if (cur.length && regexVer === ver) return; // już dodane dla tej wersji
-  const files = await fetch(chrome.runtime.getURL("rulesets/regex/index.json")).then((r) => r.json()).catch(() => []);
+  const kraje = (await regiony()).filter((r) => r.r).map((r) => "rulesets/regex/" + r.id + ".json"), wer = [ver, ...kraje].join();
+  if (cur.length && regexVer === wer) return; // już dodane dla tej wersji i tych krajów
+  const files = [...(await fetch(chrome.runtime.getURL("rulesets/regex/index.json")).then((r) => r.json()).catch(() => [])), ...kraje];
   const add = [];
   for (const f of files) {
     const rules = await fetch(chrome.runtime.getURL(f)).then((r) => r.json()).catch(() => []);
@@ -107,7 +153,7 @@ const syncRegexRules = async () => {
     };
     await half(add);
   }
-  await chrome.storage.local.set({ regexVer: ver });
+  await chrome.storage.local.set({ regexVer: wer });
 };
 const saveState = async () => {
   const s = await loadState();
@@ -283,16 +329,18 @@ const onInit = async (msg, sender) => {
 };
 
 const onGeneric = async (msg, sender) => {
-  const [d, idx] = await Promise.all([loadHost(msg.host), loadIndex()]);
+  const [d, indeksy] = await Promise.all([loadHost(msg.host), loadIndeksy()]);
   const ex = exceptionsFor(d, msg.host);
   const sel = [];
   for (const t of msg.toks || []) {
     const kind = t[0], name = t.slice(1);
-    const list = (kind === "i" ? idx.i : idx.c)[name];
-    if (!list || !Object.prototype.hasOwnProperty.call(kind === "i" ? idx.i : idx.c, name)) continue;
-    for (const v of list) {
-      const s = v === 1 ? (kind === "i" ? "#" : ".") + name : v;
-      if (!ex.has(s)) sel.push(s);
+    for (const idx of indeksy) {
+      const zb = kind === "i" ? idx.i : idx.c;
+      if (!Object.prototype.hasOwnProperty.call(zb, name)) continue;
+      for (const v of zb[name]) {
+        const s = v === 1 ? (kind === "i" ? "#" : ".") + name : v;
+        if (!ex.has(s)) sel.push(s);
+      }
     }
   }
   if (!sel.length) return { n: 0 };
@@ -308,6 +356,7 @@ const status = async (host) => {
     off: s.off,
     paused: suffixes(host).some((h) => s.paused.has(h)),
     rulesets: await dnr.getEnabledRulesets(),
+    regiony: { jezyki: (await jezyki()).filter((j) => REGIONY.some((r) => r.lang.includes(j))), on: (await regiony()).map((r) => r.id) },
     stamp: await readFile("build-stamp.json"),
     updateReady: (await chrome.storage.local.get({ updateReady: false })).updateReady,
     check: await readFile("update-check.json"),
@@ -347,6 +396,7 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
         s.off = !!msg.on;
         await saveState();
         await dnr.updateEnabledRulesets(s.off ? { disableRulesetIds: RULESETS } : { enableRulesetIds: RULESETS });
+        await syncRegiony().catch(() => {});
         await syncRegexRules().catch(() => {});
         await forgetAll();
         return status(msg.host);
@@ -431,6 +481,7 @@ const selfHeal = async () => {
     if (missing.length) await dnr.updateEnabledRulesets({ enableRulesetIds: missing }).catch(() => {});
   }
   await syncPauseRules().catch(() => {});
+  await syncRegiony().catch(() => {});
   await syncRegexRules().catch(() => {});
 };
 const setup = async (reason) => {

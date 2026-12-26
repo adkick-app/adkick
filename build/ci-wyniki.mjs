@@ -20,6 +20,7 @@ const COMMON = [
   ["linki bez pośrednika", /^linki bez pośrednika: OK/],
   ["kafle po napisie i pamięć stron", /^kafle po napisie i pamięć stron: OK/],
   ["raport z okienka", /^raport z okienka/],
+  ["listy krajów wg języka", /^listy krajów: OK/],
   ["bezpieczne ukrywanie", /^bezpieczne ukrywanie: .* OK$/, 7],
   ["okno o adblocku na wp.pl", /^okno o adblocku https:\/\/www\.wp\.pl\//, 2],
   ["okno o adblocku na tv.wp.pl", /^okno o adblocku https:\/\/tv\.wp\.pl\//, 2],

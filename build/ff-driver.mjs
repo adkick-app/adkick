@@ -10,14 +10,14 @@ const ADDON = "czysty-odtwarzacz@github";
 const UUID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"; // stały adres stron wtyczki w profilu testowym
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch(port) {
+export async function launch(port, jezyki = "") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "adk-ff-"));
   const pref = {
     "extensions.webextensions.uuids": JSON.stringify({ [ADDON]: UUID }),
     "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0, "media.volume_scale": "0.0",
     "browser.shell.checkDefaultBrowser": false, "datareporting.policy.dataSubmissionEnabled": false, "app.update.enabled": false,
     "browser.aboutwelcome.enabled": false, "toolkit.telemetry.reportingpolicy.firstRun": false,
-    "intl.accept_languages": "pl,en", "browser.dom.window.dump.enabled": true, "devtools.console.stdout.chrome": true,
+    "intl.accept_languages": jezyki || "pl,en", "browser.dom.window.dump.enabled": true, "devtools.console.stdout.chrome": true,
     ...(process.env.FF_PREFS ? JSON.parse(process.env.FF_PREFS) : {}),
   };
   fs.writeFileSync(path.join(dir, "user.js"), Object.entries(pref).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join("\n"));

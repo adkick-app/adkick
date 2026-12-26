@@ -297,8 +297,10 @@ function speedUp() {
     const off = () => (labOff ??= autoOff("labels") || diag("labels"));
     const timed = guard("labels");
     const WPH = /(^|\.)(wp|money|o2|pudelek|abczdrowie|dobreprogramy|parenting|fotoblogia|kafeteria|polygamia|gadzetomania|autokult|jastrzabpost|komorkomania|pysznosci|wawalove|totalmoney)\.pl$/.test(location.hostname);
-    const LABEL = WPH ? /^\s*(reklama|sponsorowane|sponsored|advertisement|autopromocja)\s*$/i : /^\s*(reklama|sponsorowane|sponsored|advertisement|anzeige|werbung|publicité)\s*$/i;
-    const TYLKO = /^\s*(anzeige|werbung|publicité)\s*$/i; // w tych językach to też zwykłe słowa: chowamy tylko puste ramki
+    // „reklama” w innych językach (3.45). To też zwykłe słowa, więc z tymi etykietami znikają tylko puste ramki, nigdy obraz ani tekst.
+    const OBCE = "anzeigen?|werbung|publicité|annonces?|pubblicità|publicidade?|publicitate|publicitat|advertenties?|reclame|annons(?:er)?|annonser?|reklame|mainos|hirdetés|reklám|reklam|inzerce|διαφήμιση|реклама";
+    const LABEL = WPH ? /^\s*(reklama|sponsorowane|sponsored|advertisement|autopromocja)\s*$/i : new RegExp("^\\s*(reklama|sponsorowane|sponsored|advertisement|" + OBCE + ")\\s*$", "i");
+    const TYLKO = new RegExp("^\\s*(" + OBCE + ")\\s*$", "i");
     const PLAYER = '.wp-player,wpp-sticky,.video-placeholder,[class*="player" i],[id*="player" i],[class*="video" i],[class*="wideo" i],[data-testid*="player" i]';
     const SKIPZONE = 'header,nav,footer,[id*="services" i],[class*="menu" i],[class*="footer" i],a[href]';
     const noMedia = (q) => ![...q.querySelectorAll("img,iframe,video,canvas,svg,ins")].some((x) => x.getClientRects().length > 0);
@@ -347,7 +349,7 @@ function speedUp() {
     };
     // 3.34: po zablokowanej reklamie zostawała pusta ramka z samym napisem "Reklama" (i np. przyciskiem "Zgłoś").
     // Ramka, w której poza etykietą nie ma nic (tekstu, obrazu, linku, pola), znika. Gdy strona później wstawi do niej treść – wraca.
-    const RESZTA = /reklama|advertisement|anzeige|werbung|publicité|zgłoś( reklamę)?|report( ad)?|melden|signaler|zamknij|close|[×✕]|\bx\b/gi;
+    const RESZTA = new RegExp("reklama|advertisement|" + OBCE + "|zgłoś( reklamę)?|report( ad)?|melden|signaler|zamknij|close|[×✕]|\\bx\\b", "gi");
     const CZYJES = "a[href],input,select,textarea,video,audio,[role=tab],[role=menuitem]";
     const puste = new Map();
     const samaEtykieta = (q) => {
@@ -409,7 +411,7 @@ function speedUp() {
       const w = document.createTreeWalker(root, 4);
       for (let t; (t = w.nextNode());) {
         const n = t.length;
-        if (n < 7 || n > 60 || !LABEL.test(t.data)) continue;
+        if (n < 6 || n > 60 || !LABEL.test(t.data)) continue;
         const el = t.parentElement;
         if (el && TAG_RE.test(el.tagName) && el.children.length === 0 && LABEL.test(el.textContent)) out.push(el);
       }
@@ -451,7 +453,7 @@ function speedUp() {
     });
     self.__adkWatch((roots, muts, texts) => {
       for (const n of roots) added.push(n);
-      for (const t of texts) if (t.length > 6 && t.length < 60 && t.parentElement) added.push(t.parentElement); // tekst etykiety wstawiony później
+      for (const t of texts) if (t.length > 5 && t.length < 60 && t.parentElement) added.push(t.parentElement); // tekst etykiety wstawiony później
       if (added.length > 5000) added.splice(0, added.length - 5000);
       if (!fast && added.length) { fast = true; requestAnimationFrame(fastAdded); }
     });

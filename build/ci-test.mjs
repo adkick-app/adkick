@@ -17,9 +17,10 @@ const CHROME = process.env.CHROME_BIN || "google-chrome";
 const FF = process.env.ADK_BROWSER === "firefox" ? await import("./ff-driver.mjs") : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function launch(port) {
-  if (FF) return FF.launch(port);
+async function launch(port, jezyki = "") { // jezyki: ustawienie „Preferowane języki” przeglądarki, np. "de-DE,de"
+  if (FF) return FF.launch(port, jezyki);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "adk-"));
+  if (jezyki) { fs.mkdirSync(path.join(dir, "Default")); fs.writeFileSync(path.join(dir, "Default", "Preferences"), JSON.stringify({ intl: { accept_languages: jezyki, selected_languages: jezyki } })); }
   const p = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check",
     "--enable-unsafe-extension-debugging", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--no-sandbox", "about:blank"], { stdio: "ignore" });
   for (let i = 0; i < 200; i++) { // do 40 s: obciążona maszyna testowa nie zdążała w 10 s (22.12)
@@ -123,7 +124,7 @@ async function gate(dir, part = "") {
       if (!s) fails.push("brak service workera");
       else {
         await sleep(4000);
-        const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.map((r) => r.id);
+        const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.filter((r) => r.enabled).map((r) => r.id);
         let info = null;
         for (let i = 0; i < 20; i++) {
           info = await evalIn(c, s, `(async()=>{const d=chrome.declarativeNetRequest;const dyn=await d.getDynamicRules();return {on:await d.getEnabledRulesets(),regex:dyn.filter(x=>x.id>=500000).length}})()`);
@@ -141,6 +142,8 @@ async function gate(dir, part = "") {
           console.log("ochrona przed oszustami:", w.length ? "ŹLE " + w.join(", ") : "OK");
           if (w.length) fails.push("ochrona przed oszustami: " + w.join(", "));
         }
+        const obce = info.on.filter((x) => !want.includes(x)); // przeglądarka testowa jest po polsku albo angielsku: listy krajów mają stać
+        if (obce.length) fails.push("włączone listy krajów bez takiego języka w przeglądarce: " + obce.join(","));
         console.log("zestawy:", info.on.length + "/" + want.length, "regex:", info.regex);
       }
       if (only("podstawy")) {
@@ -149,6 +152,7 @@ async function gate(dir, part = "") {
       fails.push(...(await linkTest(c, await swSession(c, id))));
       fails.push(...(await tileTest(dir, 9331)));
       fails.push(...(await kartyTest(dir, 9332)));
+      fails.push(...(await krajeTest(dir, 9333)));
       fails.push(...(await prefetchTest(c, await swSession(c, id))));
       fails.push(...(await pickTest(c, id)));
       fails.push(...(await langTest(c, id)));
@@ -193,9 +197,9 @@ async function gate(dir, part = "") {
 }
 
 // node ci-test.mjs koszt <katalog>: sam test kosztu
-async function koszt(dir) {
-  const { proc, ws } = await launch(+process.env.PORT || 9302), c = await connect(ws);
-  try { await loadExt(c, dir); await sleep(3000); const f = await costTest(c); console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
+async function koszt(dir) { // JEZYKI="de,fr": z listami krajów
+  const { proc, ws } = await launch(+process.env.PORT || 9302, process.env.JEZYKI), c = await connect(ws);
+  try { await loadExt(c, dir); await sleep(3000); const f = [...(await costTest(c)), ...(await emptyTest(c))]; console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
 }
 
 // YouTube w bramce: (1) żaden błąd w konsoli nie może pochodzić z plików wtyczki (wersja 3.7: "Blocked script
@@ -446,6 +450,8 @@ async function emptyTest(c) {
     r.write(`<!doctype html><title>ramki</title><h1>Artykuł</h1>
       <div style="padding:9px">${box("z1", '<div style="display:flex"><span>Reklama</span><button><span>Zgłoś</span><svg width="16" height="16"></svg></button></div><script>var pusto=1</script>')}</div>
       <div>${box("z2", "<p>ADVERTISEMENT</p>")}</div><div>${box("z3", "<div><div>Anzeige</div></div>")}</div>
+      <div>${box("z5", "<div>Pubblicità</div>")}</div><div>${box("z6", "<span>Annons</span>")}</div>
+      <div>${box("t6", '<span>Werbung</span><p>Agentur Muster</p>')}</div><div>${box("t7", '<span>Publicidad</span><canvas width="300" height="250"></canvas>')}</div>
       <div><nav>${box("t1", "<span>Reklama</span>")}</nav></div><div>${box("t2", '<b>Reklama</b><a href="/cennik">Zamów</a>')}</div>
       <div>${box("t3", "<span>Reklama</span><p>Ten artykuł opisuje rynek reklamy w Polsce.</p>")}</div>
       <div id="t4" style="min-height:500px;width:600px"><span>Reklama</span>`);
@@ -459,9 +465,9 @@ async function emptyTest(c) {
     const w = await evalIn(c, p.sessionId, `(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),v=(i)=>+(document.getElementById(i).getClientRects().length>0);
       const d=document.createElement('div');d.innerHTML=${JSON.stringify(`<div>${box("z4", "<span>Reklama</span>")}</div><div>${box("t5", "<span>Reklama</span>")}</div>`)};document.body.append(d);await w(1200);const ukryta=1-v('t5');
       const a=document.createElement('div');a.innerHTML='<h2>Artykuł</h2><p>'+'Prawdziwa treść strony. '.repeat(20)+'</p>';document.getElementById('t5').append(a);await w(1200);
-      return ['z1','z2','z3','z4'].map(v).join('')+' '+['t1','t2','t3','t4','t5'].map(v).join('')+' '+ukryta})()`);
-    console.log("puste ramki:", w === "0000 11111 1" ? "OK" : "ŹLE", w);
-    return w === "0000 11111 1" ? [] : ["puste ramki po reklamach: " + w + " zamiast 0000 11111 1"];
+      return ['z1','z2','z3','z4','z5','z6'].map(v).join('')+' '+['t1','t2','t3','t4','t5','t6','t7'].map(v).join('')+' '+ukryta})()`);
+    console.log("puste ramki:", w === "000000 1111111 1" ? "OK" : "ŹLE", w);
+    return w === "000000 1111111 1" ? [] : ["puste ramki po reklamach: " + w + " zamiast 000000 1111111 1"];
   } finally { if (p) await p.done(); srv.close(); }
 }
 
@@ -610,6 +616,52 @@ async function pickTest(c, extId) {
   } finally { srv.close(); }
   fails.push(...(await reportTest(c, extId)), ...(await pickSafety(c, extId)), ...(await wallTest(c)));
   return fails;
+}
+
+// Listy krajów (3.45): przeglądarka z niemieckim i francuskim włącza tylko te dwa pakiety (reguły sieciowe, ogólne, scriptlety); wyłącznik
+// z okienka i główny wyłącznik zdejmują je od razu, a po włączeniu wracają.
+async function krajeTest(ext, port) {
+  const zle = [], dir = kopia(ext), { proc, ws } = await launch(port, "de-DE,de,fr,en"), c = await connect(ws);
+  const klasa = Object.entries(JSON.parse(fs.readFileSync(path.join(dir, "regiony", "deu-0", "ogolne.json"), "utf8")).c).find(([k, v]) => v.includes(1) && /^[a-z][\w-]{5,}$/i.test(k))[0];
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(`<!doctype html><title>kraje</title><main><p id="t">Artikel</p><div class="${klasa}" id="r" style="height:90px">Anzeige</div></main>`); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try {
+    const id = await loadExt(c, dir), sw = await swSession(c, id);
+    const stan = async (co, chce) => {
+      let x = {};
+      for (let i = 0; i < 40; i++) {
+        x = await evalIn(c, sw, `(async()=>({on:(await chrome.declarativeNetRequest.getEnabledRulesets()).filter(x=>/^[a-z]{3}-\\d$/.test(x)).sort().join(),js:(await chrome.scripting.getRegisteredContentScripts()).map(x=>x.id).sort().join()}))()`);
+        if (x.on === (chce ? "deu-0,fra-0" : "") && !!x.js === chce) break;
+        await sleep(500);
+      }
+      if (x.on !== (chce ? "deu-0,fra-0" : "") || x.js !== (chce ? "reg-fra-0-isolated,reg-fra-0-main" : "")) zle.push(co + ": " + JSON.stringify(x));
+      await sleep(700);
+      const p = await openPage(c, "http://127.0.0.1:" + srv.address().port + "/", 1500);
+      const v = await evalIn(c, p.sessionId, "['t','r'].map(i=>document.getElementById(i).getClientRects().length).join('')");
+      if (v !== (chce ? "10" : "11")) zle.push(co + ": widoczność artykuł/reklama " + v);
+      await p.done();
+    };
+    const feat = (f) => evalIn(c, sw, `chrome.storage.local.set({feat:${JSON.stringify(f)}})`);
+    await stan("niemiecki i francuski", true);
+    if (!FF) {
+      const r = JSON.parse(fs.readFileSync(path.join(dir, "rulesets", "deu-0.json"), "utf8")).filter((x) => x.action.type === "block" && x.condition.requestDomains && !x.condition.initiatorDomains && !x.condition.urlFilter).flatMap((x) => x.condition.requestDomains).slice(0, 20);
+      const n = await evalIn(c, sw, `(async()=>{let n=0;for(const d of ${JSON.stringify(r)}){const {matchedRules:m}=await chrome.declarativeNetRequest.testMatchOutcome({url:'https://'+d+'/a.js',type:'script',initiator:'https://beispiel.de',method:'get'});if(m.some(x=>x.rulesetId==='deu-0'))n++}return n})()`);
+      if (!n) zle.push("reguły sieciowe niemieckiej listy nie działają");
+    }
+    await feat({ region: false }); await stan("wyłącznik w okienku", false);
+    await feat({}); await stan("po włączeniu", true);
+    if (!FF) { // główny wyłącznik przyjmuje polecenia tylko z okienka wtyczki
+      const p = await openPage(c, "chrome-extension://" + id + "/popup.html", 800), w = (on) => evalIn(c, p.sessionId, `new Promise(r=>chrome.runtime.sendMessage({type:'ytx-off',host:'',on:${on}},()=>r(1)))`);
+      const wiersz = await evalIn(c, p.sessionId, "document.getElementById('regRow').hidden+' '+document.getElementById('regHint').textContent");
+      if (!/^false .*(German|niemiecki).*(French|francuski)/.test(wiersz)) zle.push("okienko nie pokazuje języków: " + wiersz);
+      await w(true); await stan("główny wyłącznik", false);
+      await w(false); await stan("po głównym wyłączniku", true);
+      await p.done();
+    }
+  } catch (e) { zle.push("test przerwany: " + e.message.slice(0, 200)); }
+  finally { srv.close(); srv.closeAllConnections(); c.close(); proc.kill(); }
+  console.log("listy krajów: " + (zle.length ? "ŹLE " + zle.join(" | ") : "OK"));
+  return zle.map((x) => "listy krajów: " + x);
 }
 
 // Język (3.44): polski, gdy jest na liście języków przeglądarki, inaczej angielski – okienko, ręczne ukrywanie i strona projektu.
@@ -1113,7 +1165,7 @@ async function ffGate(dir, part = "") {
     const errs = new Set();
     c.on((m) => { if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && /moz-extension:/.test(m.params.entry.url)) errs.add(m.params.entry.text.slice(0, 140) + " @" + m.params.entry.url.split("/").pop()); });
     const id = await loadExt(c, dir), sw = await swSession(c);
-    const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.map((r) => r.id);
+    const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.filter((r) => r.enabled).map((r) => r.id);
     let i = {};
     for (let k = 0; k < 20; k++) {
       await sleep(1500);
@@ -1127,6 +1179,7 @@ async function ffGate(dir, part = "") {
     fails.push(...(await emptyTest(c)));
     fails.push(...(await linkTest(c, sw)));
     fails.push(...(await tileTest(dir, 9381)));
+    fails.push(...(await krajeTest(dir, 9383)));
     fails.push(...(await pickTest(c, id)));
     // ukrywanie na stronie, która zabrania obcych stylów (CSP)
     const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.setHeader("content-security-policy", "default-src 'self'; style-src 'self'"); r.end("<!doctype html><title>csp</title><main><div class='x1'>A</div><div class='x2'>B</div></main>"); });
@@ -1234,6 +1287,9 @@ else if (mode === "jezyk") { // polski i angielski: node ci-test.mjs jezyk <ext>
   const { proc, ws } = await launch(9338); const c = await connect(ws);
   let f; try { const id = await loadExt(c, args[0]); await sleep(4000); f = await langTest(c, id); } finally { c.close(); proc.kill(); }
   process.exit(f.length ? 1 : 0);
+}
+else if (mode === "kraje") { // listy krajów: node ci-test.mjs kraje <ext>
+  process.exit((await krajeTest(args[0], +process.env.PORT || 9333)).length ? 1 : 0);
 }
 else if (mode === "pick") { // ręczne ukrywanie elementu: node ci-test.mjs pick <ext>
   const { proc, ws } = await launch(9339); const c = await connect(ws);

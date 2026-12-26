@@ -44,6 +44,9 @@ jobs:
           mkdir -p prev # osobno: budowa zaczyna się od pustego katalogu, stare pliki nigdy nie trafiają do nowej paczki
           if curl -fsSL "$PAGES/adkick-chrome.zip" -o prev.zip; then unzip -q -o prev.zip -d prev || true; fi
           rm -f prev.zip
+          # listy krajów z ostatniego wydania: zapas, gdy któryś serwer akurat nie odpowiada
+          if curl -fsSL "$PAGES/adkick-zrodla.zip" -o zrodla.zip; then unzip -qoj zrodla.zip 'build/lists/reg-*.txt' -d build/lists || true; fi
+          rm -f zrodla.zip
           curl -fsSL "$PAGES/kwarantanna.json" -o build/kwarantanna.json || echo "brak stanu kwarantanny – nowy kod liczy dni od dziś"
       - name: Budowa (reguły uBOL, scriptlety uBO, kosmetyka, wersja Firefox)
         working-directory: build

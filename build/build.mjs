@@ -16,6 +16,8 @@ const naCss = (r) => {
   return m && !NIE_CSS.test(m[1]) && !m[1].startsWith("^") && !/:has\((?:[^()]|\([^()]*\))*:has\(/.test(m[1]) ? m[1] + " { display: none !important; }" : r;
 };
 const { ZMIANA_EXT } = await import("./firefox.mjs");
+const { REGIONY, KOSZE, plikListy } = await import("./regiony.mjs");
+const regiony = REGIONY.filter((r) => fs.existsSync("lists/" + plikListy(r.id))); // lista chwilowo nieosiągalna = kraj bez pakietu stron (reguły sieciowe zostają)
 const OUT = path.resolve(process.env.BUILD_OUT || "../yt-adblock-extension");
 fs.mkdirSync(path.join(OUT, "rulesets"), { recursive: true });
 const LISTS = [
@@ -48,24 +50,20 @@ if (useUbol) {
   const pliki = new Set(fs.readdirSync(path.join(UBOL, "war")).map((f) => "/web_accessible_resources/" + f));
   const odrzucone = {};
   const dobra = (r) => { const w = zlaRegula(r, pliki); if (w) odrzucone[w] = (odrzucone[w] || 0) + 1; return !w; };
+  // YouTube obsługuje inject.js (bez blokowania sieci – inaczej YouTube każe czekać lub wykrywa blokadę)
+  const fixReg = (r, i) => {
+    r.id = i + 1;
+    r.condition = r.condition || {};
+    if (r.action.type !== "allow" && r.action.type !== "allowAllRequests") r.condition.excludedInitiatorDomains = [...new Set([...(r.condition.excludedInitiatorDomains || []), ...EXCLUDE_INIT])];
+  };
   for (const id of [...UBOL_IDS, ...UBOL_EXTRA]) {
     const rules = JSON.parse(fs.readFileSync(path.join(UBOL, "main", id + ".json"), "utf8")).filter(dobra);
     // reguły z wyrażeniami regularnymi osobno: Chrome odrzuca CAŁĄ wtyczkę, gdy jedna statyczna reguła ma regex,
     // którego nie obsługuje – background.js dodaje je dynamicznie po sprawdzeniu (isRegexSupported), jak uBOL
     const rxf = path.join(UBOL, "regex", id + ".json");
     const regex = fs.existsSync(rxf) ? JSON.parse(fs.readFileSync(rxf, "utf8")).filter(dobra) : [];
-    const fix = (r, i) => {
-      r.id = i + 1;
-      r.condition = r.condition || {};
-      // YouTube obsługuje inject.js (bez blokowania sieci – inaczej YouTube każe czekać lub wykrywa blokadę)
-      if (r.action.type !== "allow" && r.action.type !== "allowAllRequests") {
-        const ex = new Set(r.condition.excludedInitiatorDomains || []);
-        EXCLUDE_INIT.forEach((d) => ex.add(d));
-        r.condition.excludedInitiatorDomains = [...ex];
-      }
-    };
-    rules.forEach(fix);
-    regex.forEach(fix);
+    rules.forEach(fixReg);
+    regex.forEach(fixReg);
     const statics = rules.filter((r) => !r.condition.regexFilter);
     regex.push(...rules.filter((r) => r.condition.regexFilter));
     fs.writeFileSync(path.join(OUT, "rulesets", id + ".json"), JSON.stringify(statics));
@@ -78,6 +76,19 @@ if (useUbol) {
     total += rules.length;
     total -= rules.length - statics.length;
     console.log("uBOL", id, "reguły:", statics.length, "+ regex:", regex.length);
+  }
+  // listy krajów: zestaw wyłączony w manifeście (włącza go background.js), regex w osobnym pliku poza index.json
+  for (const { id } of REGIONY) {
+    const f = path.join(UBOL, "main", id + ".json"), rxf = path.join(UBOL, "regex", id + ".json");
+    if (!fs.existsSync(f)) { console.log("uBOL reguły: brak zestawu", id); continue; }
+    const wszystkie = [f, rxf].flatMap((x) => (fs.existsSync(x) ? JSON.parse(fs.readFileSync(x, "utf8")) : [])).filter(dobra);
+    const statics = wszystkie.filter((r) => !r.condition?.regexFilter), regex = wszystkie.filter((r) => r.condition?.regexFilter);
+    statics.forEach(fixReg); regex.forEach(fixReg);
+    fs.writeFileSync(path.join(OUT, "rulesets", id + ".json"), JSON.stringify(statics));
+    fs.mkdirSync(path.join(OUT, "rulesets", "regex"), { recursive: true });
+    if (regex.length) fs.writeFileSync(path.join(OUT, "rulesets", "regex", id + ".json"), JSON.stringify(regex));
+    manifestRulesets.push({ id, enabled: false, path: "rulesets/" + id + ".json" });
+    total += statics.length;
   }
   console.log("bezpieczeństwo: odrzucone reguły sieciowe", JSON.stringify(odrzucone));
   const war = path.join(UBOL, "war");
@@ -155,11 +166,11 @@ const valid = (sel) => {
   for (const m of sel.matchAll(/(?<!\\):{1,2}([a-z-]+)/gi)) if (!OKPSEUDO.has(m[1].toLowerCase())) return false;
   try { const ast = csstree.parse(sel, { context: "selector" }); let ok = true; csstree.walk(ast, (n) => { if (n.type === "Raw") ok = false; }); return ok; } catch { return false; }
 };
-const generic = new Set();
-const hosts = {};
-const except = {};
-const proc = {}; // reguły proceduralne (:has-text, :-abp-has, :xpath, :upward, :style…) → ExtendedCss
-const procNo = {}; // domena → reguły proceduralne, które na niej NIE działają (zapis ~domena w liście)
+const zbior = () => ({ generic: new Set(), hosts: {}, except: {}, proc: {}, procNo: {} });
+const swiat = zbior();
+// generic: ogólne selektory; hosts/except: domena → selektory i wyjątki; proc: reguły proceduralne (:has-text, :-abp-has, :xpath, :upward, :style…) → ExtendedCss
+// procNo: domena → reguły proceduralne, które na niej NIE działają (zapis ~domena w liście)
+const { generic, hosts, except, proc, procNo } = swiat;
 const PROC = /:(-abp-has|-abp-contains|has-text|contains|matches-css|matches-css-before|matches-css-after|matches-attr|matches-prop|xpath|nth-ancestor|upward|remove|style|if|if-not)\(/;
 const toExt = (sel) => {
   let m;
@@ -171,7 +182,7 @@ const toExt = (sel) => {
   if ((m = /^(.*):remove\(\)$/.exec(sel))) return m[1] + " { remove: true; }";
   return sel + " { display: none !important; }";
 }; // domena#@#selektor – wyjątki (np. ogólny selektor psuje konkretną stronę)
-for (const f of ["lists/easylist.txt", "lists/polish.txt", "lists/ubo.txt", "lists/custom.txt"]) {
+const czytaj = (f, { generic, hosts, except, proc, procNo }) => {
   if (!fs.existsSync(f)) throw new Error("brak listy " + f);
   for (const line of fs.readFileSync(f, "utf8").split(/\r?\n/)) {
     // reguły proceduralne dla konkretnych domen: domena#?#selektor albo domena##selektor:has-text(…)
@@ -201,31 +212,38 @@ for (const f of ["lists/easylist.txt", "lists/polish.txt", "lists/ubo.txt", "lis
     if (!doms) { if (f === "lists/custom.txt" || !/\*=|\^=|\$=|~=|\|=|:has\(/.test(sel)) generic.add(sel); }
     else for (const d of doms.split(",")) { if (/^[a-z0-9.-]+$/i.test(d)) (hosts[d.toLowerCase()] ||= new Set()).add(sel); }
   }
-}
+};
+for (const f of ["lists/easylist.txt", "lists/polish.txt", "lists/ubo.txt", "lists/custom.txt"]) czytaj(f, swiat);
 // Ogólne selektory: te zaczynające się od #id / .klasa trafiają do indeksu i są wstrzykiwane tylko,
 // gdy strona faktycznie ma taki id/klasę (zamiast ~500 KB CSS na każdej stronie). Reszta (mała) zawsze.
-const index = { i: {}, c: {} };
-const always = [];
-let nIdx = 0;
-for (const sel of generic) {
-  const m = /^([#.])((?:[\w-]|\\.)+)/.exec(sel);
-  if (!m || m[2].includes("\\")) { always.push(sel); continue; }
-  const bucket = index[m[1] === "#" ? "i" : "c"];
-  const v = sel === m[0] ? 1 : sel; // 1 = selektor to sam token
-  (bucket[m[2]] ||= []).push(v);
-  nIdx++;
-}
+const indeksuj = (generic) => {
+  const index = { i: {}, c: {} }, always = [];
+  let n = 0;
+  for (const sel of generic) {
+    const m = /^([#.])((?:[\w-]|\\.)+)/.exec(sel);
+    if (!m || m[2].includes("\\")) { always.push(sel); continue; }
+    const bucket = index[m[1] === "#" ? "i" : "c"];
+    const v = sel === m[0] ? 1 : sel; // 1 = selektor to sam token
+    if (!Object.hasOwn(bucket, m[2])) bucket[m[2]] = [];
+    bucket[m[2]].push(v);
+    n++;
+  }
+  return { index, always, n };
+};
+const { index, always, n: nIdx } = indeksuj(generic);
 fs.writeFileSync(path.join(OUT, "generic.css"), always.map((s) => s + "{display:none!important}").join("\n"));
 fs.writeFileSync(path.join(OUT, "generic-index.json"), JSON.stringify(index));
-const hostsOut = {};
-for (const [h, s] of Object.entries(hosts)) hostsOut[h] = [...s];
-const procOut = {};
-for (const [h, s] of Object.entries(proc)) {
-  // aplikacja YouTube na telewizor (.ytlr-…): na zwykłym YouTube jedna taka reguła uruchamiała całą bibliotekę ExtendedCss (3.32)
-  const r = [...s].filter((x) => !(/(^|\.)youtube\.com$/.test(h) && /ytlr-/.test(x)));
-  if (r.length) procOut[h] = r;
-}
-for (const [h, s] of Object.entries(procNo)) procOut["~" + h] = [...s];
+const naTablice = ({ hosts, except, proc, procNo }) => {
+  const T = (o) => Object.fromEntries(Object.entries(o).map(([h, s]) => [h, [...s]])), p = {};
+  for (const [h, s] of Object.entries(proc)) {
+    // aplikacja YouTube na telewizor (.ytlr-…): na zwykłym YouTube jedna taka reguła uruchamiała całą bibliotekę ExtendedCss (3.32)
+    const r = [...s].filter((x) => !(/(^|\.)youtube\.com$/.test(h) && /ytlr-/.test(x)));
+    if (r.length) p[h] = r;
+  }
+  for (const [h, s] of Object.entries(procNo)) p["~" + h] = [...s];
+  return { h: T(hosts), e: T(except), p };
+};
+const { h: hostsOut, e: exOut, p: procOut } = naTablice(swiat);
 console.log("proceduralne: domen", Object.keys(procOut).length, "reguł", Object.values(procOut).reduce((a, b) => a + b.length, 0));
 fs.mkdirSync(path.join(OUT, "lib"), { recursive: true });
 {
@@ -235,17 +253,29 @@ fs.mkdirSync(path.join(OUT, "lib"), { recursive: true });
   // GPL-3.0 pkt 5a: informacja o zmianie. Wersja dla Firefoksa dostaje bibliotekę w oryginale (firefox.mjs) – Mozilla nie pozwala zmieniać bibliotek.
   fs.writeFileSync(path.join(OUT, "lib", "extended-css.js"), ZMIANA_EXT + src.replace(T, '"THROTTLE_DELAY_MS",500)'));
 }
-const exOut = {};
-for (const [h, s] of Object.entries(except)) exOut[h] = [...s];
 // 3.35: reguły stron w 64 plikach wg nazwy domeny (background.js czyta tylko 1–3 z nich, ta sama funkcja koszyk)
 {
   const koszyk = (d) => { let n = 0; for (let i = 0; i < d.length; i++) n = (n * 31 + d.charCodeAt(i)) >>> 0; return n % 64; };
-  const K = Array.from({ length: 64 }, () => ({ h: {}, e: {}, p: {} }));
-  for (const [k, o] of [["h", hostsOut], ["e", exOut], ["p", procOut]]) for (const [d, v] of Object.entries(o)) K[koszyk(d.replace(/^~/, ""))][k][d] = v;
-  const dir = path.join(OUT, "cosmetic");
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  K.forEach((x, i) => fs.writeFileSync(path.join(dir, String(i).padStart(2, "0") + ".json"), JSON.stringify(x)));
+  const zapisz = (dir, ile, dane) => {
+    const K = Array.from({ length: ile }, () => ({ h: {}, e: {}, p: {} }));
+    for (const k of ["h", "e", "p"]) for (const [d, v] of Object.entries(dane[k])) K[koszyk(d.replace(/^~/, "")) % ile][k][d] = v;
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    K.forEach((x, i) => fs.writeFileSync(path.join(dir, String(i).padStart(2, "0") + ".json"), JSON.stringify(x)));
+  };
+  zapisz(path.join(OUT, "cosmetic"), 64, { h: hostsOut, e: exOut, p: procOut });
+  // 3.45: pakiety krajów – tylko to, czego nie ma już w głównych listach
+  fs.rmSync(path.join(OUT, "regiony"), { recursive: true, force: true });
+  for (const r of regiony) {
+    const z = zbior(), dir = path.join(OUT, "regiony", r.id);
+    czytaj("lists/" + plikListy(r.id), z);
+    for (const s of z.generic) if (generic.has(s)) z.generic.delete(s);
+    for (const k of ["hosts", "except", "proc"]) for (const [d, s] of Object.entries(z[k])) { for (const x of s) if (swiat[k][d]?.has(x)) s.delete(x); if (!s.size) delete z[k][d]; }
+    zapisz(dir, KOSZE, naTablice(z));
+    const g = indeksuj(z.generic); // selektory bez id i klasy na początku pomijamy: działałyby na każdej stronie, a jest ich kilka
+    fs.writeFileSync(path.join(dir, "ogolne.json"), JSON.stringify(g.index));
+    console.log("kosmetyka", r.id + ": stron", Object.keys(z.hosts).length, "ogólnych", g.n, "(pominięte " + g.always.length + ")", "proceduralne", Object.keys(z.proc).length);
+  }
 }
 // Statyczny CSS dołączany przez przeglądarkę od pierwszej klatki (manifest, bez czekania na service worker):
 // ogólne reguły "zawsze" na wszystkich stronach oraz reguły z list dla YouTube. Wyłączany na stronach wstrzymanych
@@ -409,7 +439,7 @@ console.log("kosmetyka: w indeksie:", nIdx, "| zawsze:", always.length, "| domen
   const kw = kwarantanna("regula"), czeka = [];
   let wrazliwych = 0;
   const wszystkieKod = new Set();
-  for (const [f, trusted] of SRC) {
+  const wczytaj = (f, trusted, files, exc, kraj = false) => {
     for (const line of fs.readFileSync(f, "utf8").split(/\r?\n/)) {
       const m = /^([^#!]*)#(@?)#\+js\((.*)\)\s*$/.exec(line);
       if (!m) continue;
@@ -433,7 +463,8 @@ console.log("kosmetyka: w indeksie:", nIdx, "| zawsze:", always.length, "| domen
         wszystkieKod.add(h);
         if (!znane.has(h) && !kw.ok(h)) { czeka.push(doms[0] + " " + R.name); skipped++; continue; }
       }
-      const inc = doms.filter((d) => !d.startsWith("~") && okDom(d)).filter((d) => f === "lists/custom.txt" || !wrazliwa(d) || (wrazliwych++, false));
+      const inc = doms.filter((d) => !d.startsWith("~") && okDom(d)).filter((d) => f === "lists/custom.txt" || !wrazliwa(d) || (wrazliwych++, false))
+        .filter((d) => !kraj || !/(^|\.)youtube(-nocookie)?\.(com|\*)$/.test(d)); // YouTube tylko z list uBO
       const excl = doms.filter((d) => d.startsWith("~")).map((d) => d.slice(1));
       if (!inc.length) { skipped++; continue; }
       const F = files.get(R.key) || { R, args: [], keys: new Map(), map: {} };
@@ -444,16 +475,20 @@ console.log("kosmetyka: w indeksie:", nIdx, "| zawsze:", always.length, "| domen
       for (const d of inc) (F.map[d] ||= []).push(excl.length ? [ai, excl] : ai);
       n++;
     }
-  }
+  };
+  for (const [f, trusted] of SRC) wczytaj(f, trusted, files, exc);
   // wyjątki #@#+js(...) → wykluczenia przy pasujących wpisach (#@#+js() = żadnych scriptletów na domenie)
-  const noAll = exc.filter((e) => e[1] === null && e[2] === null).map((e) => e[0]);
-  for (const [host, key, args] of exc) {
-    if (!key) continue;
-    const F = files.get(key);
-    if (!F || !F.keys.has(args)) continue;
-    const ai = F.keys.get(args);
-    for (const h of Object.keys(F.map)) if (host === h || host.endsWith("." + h)) F.map[h] = F.map[h].map((x) => (x === ai ? [ai, [host]] : Array.isArray(x) && x[0] === ai ? [ai, [...x[1], host]] : x));
-  }
+  const wyjatki = (files, exc) => {
+    for (const [host, key, args] of exc) {
+      if (!key) continue;
+      const F = files.get(key);
+      if (!F || !F.keys.has(args)) continue;
+      const ai = F.keys.get(args);
+      for (const h of Object.keys(F.map)) if (host === h || host.endsWith("." + h)) F.map[h] = F.map[h].map((x) => (x === ai ? [ai, [host]] : Array.isArray(x) && x[0] === ai ? [ai, [...x[1], host]] : x));
+    }
+    return exc.filter((e) => e[1] === null && e[2] === null).map((e) => e[0]);
+  };
+  const noAll = wyjatki(files, exc);
   // Jeden pakiet na świat wykonania (MAIN / ISOLATED), jak w uBOL: wstrzykiwany na każdej stronie, sam sprawdza
   // domenę (szybkie wyszukiwanie w tekście, dane parsowane tylko gdy domena pasuje). Bez tysięcy wzorców adresów
   // w manifeście – te potrafiły wywołać awarię Chrome (skok pamięci przy wczytywaniu wtyczki).
@@ -475,55 +510,38 @@ console.log("kosmetyka: w indeksie:", nIdx, "| zawsze:", always.length, "| domen
   // Litery, które trafiają się w prawie każdym adresie (www., .com, .pl, .html…) – tam wzorce po dwie litery, cała reszta po jednej
   const CZESTE = /^[wcpohnd]/;
   const CZESC = 45000; // docelowa wielkość danych jednej części (znaki)
-  for (const world of ["MAIN", "ISOLATED"]) {
-    const W = [...files.values()].filter((F) => F.R.world === world);
-    if (!W.length) continue;
-    const M = new Map(); // domena -> [[scriptlet, argumenty, wyjątki]]
+  const naDomeny = (W) => { // domena -> [[scriptlet, argumenty, wyjątki]]
+    const M = new Map();
     for (const F of W) for (const [d, list] of Object.entries(F.map)) {
       if (/^\d+\.\d+\.\d+\.\d+$/.test(d)) continue;
       if (!M.has(d)) M.set(d, []);
       for (const e of list) M.get(d).push(typeof e === "number" ? [F, e] : [F, e[0], e[1]]);
     }
-    nDom += M.size;
-    const grupy = new Map(); // wzorzec (1–2 znaki) -> domeny
-    for (const d of M.keys()) {
-      const n = nazwa(d) + ".", k = CZESTE.test(n) ? n.slice(0, 2) : n.slice(0, 1);
-      if (!grupy.has(k)) grupy.set(k, []);
-      grupy.get(k).push(d);
+    return M;
+  };
+  // gotowy plik ze scriptletami dla podanych domen
+  const kodPliku = (M, domeny, noAll) => {
+    const fnSrc = new Map(); // nazwa funkcji -> kod (bez powtórzeń wspólnych zależności)
+    const calls = [], ci = new Map(), A = [], aKey = new Map();
+    const groups = new Map();
+    for (const d of domeny) {
+      const uniq = [...new Set(M.get(d).map(([F, e, ex]) => {
+        if (!ci.has(F)) { ci.set(F, calls.push(F.R.call) - 1); for (const [nm, c] of F.R.parts) if (!fnSrc.has(nm)) fnSrc.set(nm, zwiezle(c)); }
+        const k = JSON.stringify(F.args[e]);
+        if (!aKey.has(k)) { aKey.set(k, A.length); A.push(F.args[e]); }
+        return ci.get(F) + ":" + aKey.get(k) + (ex ? "!" + ex.join("|") : "");
+      }))].join(",");
+      if (!groups.has(uniq)) groups.set(uniq, []);
+      groups.get(uniq).push(d);
     }
-    const waga = (l) => l.reduce((s, d) => s + d.length + 30 * M.get(d).length, 0);
-    const czesci = [];
-    // "co", "pl", "or", "ne", "ww", "ht"… (końcówki) osobno, bo pasują najczęściej; pozostałe dwuliterowe łączone do CZESC
-    const KONC = /^(co|pl|or|ne|ww|ht|ph|de|cz|ch|cn|cl|cc|cs|pn|pt|no|nl|dk|hu|hr)$/;
-    for (const [k, l] of [...grupy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-      const last = czesci[czesci.length - 1], w = waga(l);
-      if (k.length === 2 && !KONC.test(k) && last && last.lacz && last.lit === k[0] && last.w + w < CZESC) { last.wz.push(k); last.d.push(...l); last.w += w; }
-      else czesci.push({ wz: [k], d: [...l], w, lit: k[0], lacz: k.length === 2 && !KONC.test(k) });
-    }
-    let kb = 0, maxKb = 0, wzorcow = 0;
-    czesci.forEach((cz, nr) => {
-      const fnSrc = new Map(); // nazwa funkcji -> kod (bez powtórzeń wspólnych zależności)
-      const calls = [], ci = new Map(), A = [], aKey = new Map();
-      const groups = new Map();
-      for (const d of cz.d) {
-        const uniq = [...new Set(M.get(d).map(([F, e, ex]) => {
-          if (!ci.has(F)) { ci.set(F, calls.push(F.R.call) - 1); for (const [nm, c] of F.R.parts) if (!fnSrc.has(nm)) fnSrc.set(nm, zwiezle(c)); }
-          const k = JSON.stringify(F.args[e]);
-          if (!aKey.has(k)) { aKey.set(k, A.length); A.push(F.args[e]); }
-          return ci.get(F) + ":" + aKey.get(k) + (ex ? "!" + ex.join("|") : "");
-        }))].join(",");
-        if (!groups.has(uniq)) groups.set(uniq, []);
-        groups.get(uniq).push(d);
-      }
-      // dane jako zwykły tekst czytany punktowo (3.32): domeny o tych samych regułach w jednej grupie
-      //   "\n#skrypt:argumenty!wyjątek|wyjątek,…\ndomena\ndomena…", a argumenty w osobnych wierszach "\nnumer\t[…]".
-      const idx = [...groups].map(([g, l]) => "\n#" + g + "\n" + l.join("\n")).join("") + "\n";
-      const argv = A.map((a, i) => "\n" + i + "\t" + JSON.stringify(a)).join("") + "\n";
-      // same znaki ASCII: przeglądarka trzyma wtedy skrypt po 1 bajcie na znak zamiast po 2
-      const ascii = (t) => t.replace(/[\u0080-\uffff]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
-      const lit = (t) => ascii(JSON.stringify(t));
-      const file = "scriptlets/" + world.toLowerCase() + "-" + String(nr + 1).padStart(2, "0") + ".js";
-      const code = `// Generated by build.mjs - do not edit. Scriptlets: uBlock Origin, (c) Raymond Hill and contributors (github.com/gorhill/uBlock);
+    // dane jako zwykły tekst czytany punktowo (3.32): domeny o tych samych regułach w jednej grupie
+    //   "\n#skrypt:argumenty!wyjątek|wyjątek,…\ndomena\ndomena…", a argumenty w osobnych wierszach "\nnumer\t[…]".
+    const idx = [...groups].map(([g, l]) => "\n#" + g + "\n" + l.join("\n")).join("") + "\n";
+    const argv = A.map((a, i) => "\n" + i + "\t" + JSON.stringify(a)).join("") + "\n";
+    // same znaki ASCII: przeglądarka trzyma wtedy skrypt po 1 bajcie na znak zamiast po 2
+    const ascii = (t) => t.replace(/[\u0080-\uffff]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
+    const lit = (t) => ascii(JSON.stringify(t));
+    return `// Generated by build.mjs - do not edit. Scriptlets: uBlock Origin, (c) Raymond Hill and contributors (github.com/gorhill/uBlock);
 // AdGuard Scriptlets, (c) AdGuard Software Ltd. (github.com/AdguardTeam/Scriptlets). GPL-3.0. Comments removed and code combined by AdKick.
 (function () {
   var h = location.hostname;
@@ -571,6 +589,31 @@ ${ascii([...fnSrc.values()].join("\n"))}
   for (var z = 0; z < todo.length; z++) { try { C[todo[z][0]](todo[z][1]); } catch (e) {} }
 })();
 `;
+  };
+  for (const world of ["MAIN", "ISOLATED"]) {
+    const W = [...files.values()].filter((F) => F.R.world === world);
+    if (!W.length) continue;
+    const M = naDomeny(W);
+    nDom += M.size;
+    const grupy = new Map(); // wzorzec (1–2 znaki) -> domeny
+    for (const d of M.keys()) {
+      const n = nazwa(d) + ".", k = CZESTE.test(n) ? n.slice(0, 2) : n.slice(0, 1);
+      if (!grupy.has(k)) grupy.set(k, []);
+      grupy.get(k).push(d);
+    }
+    const waga = (l) => l.reduce((s, d) => s + d.length + 30 * M.get(d).length, 0);
+    const czesci = [];
+    // "co", "pl", "or", "ne", "ww", "ht"… (końcówki) osobno, bo pasują najczęściej; pozostałe dwuliterowe łączone do CZESC
+    const KONC = /^(co|pl|or|ne|ww|ht|ph|de|cz|ch|cn|cl|cc|cs|pn|pt|no|nl|dk|hu|hr)$/;
+    for (const [k, l] of [...grupy].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const last = czesci[czesci.length - 1], w = waga(l);
+      if (k.length === 2 && !KONC.test(k) && last && last.lacz && last.lit === k[0] && last.w + w < CZESC) { last.wz.push(k); last.d.push(...l); last.w += w; }
+      else czesci.push({ wz: [k], d: [...l], w, lit: k[0], lacz: k.length === 2 && !KONC.test(k) });
+    }
+    let kb = 0, maxKb = 0, wzorcow = 0;
+    czesci.forEach((cz, nr) => {
+      const file = "scriptlets/" + world.toLowerCase() + "-" + String(nr + 1).padStart(2, "0") + ".js";
+      const code = kodPliku(M, cz.d, noAll);
       fs.writeFileSync(path.join(OUT, file), code);
       const globs = cz.wz.flatMap((k) => ["*://" + k + "*", "*." + k + "*"]);
       registry.push({ file, world, globs });
@@ -579,6 +622,32 @@ ${ascii([...fnSrc.values()].join("\n"))}
     console.log("scriptlety", world, "skryptów", W.length, "domen", M.size, "części", czesci.length, "wzorców", wzorcow, "KB razem", Math.round(kb), "największa", Math.round(maxKb));
   }
   fs.writeFileSync(path.join(dir, "registry.json"), JSON.stringify(registry));
+  // 3.45: scriptlety krajów – jeden plik na kraj i świat; background.js rejestruje je tylko przy włączonym pakiecie
+  for (const r of regiony) {
+    const fs2 = new Map(), ex2 = [], opis = [];
+    wczytaj("lists/" + plikListy(r.id), false, fs2, ex2, true);
+    // te same reguły są już w głównych listach
+    for (const [k, F] of fs2) for (const [d, l] of Object.entries(F.map)) {
+      const G = files.get(k), g = G?.map[d];
+      if (g) F.map[d] = l.filter((e) => { const i = G.keys.get(JSON.stringify(F.args[typeof e === "number" ? e : e[0]])); return i === undefined || !g.some((x) => (typeof x === "number" ? x : x[0]) === i); });
+      if (!F.map[d].length) delete F.map[d];
+    }
+    const no2 = wyjatki(fs2, [...exc, ...ex2]);
+    for (const world of ["MAIN", "ISOLATED"]) {
+      const M = naDomeny([...fs2.values()].filter((F) => F.R.world === world));
+      if (!M.size) continue;
+      const code = kodPliku(M, [...M.keys()], no2);
+      fs.writeFileSync(path.join(OUT, "regiony", r.id, world.toLowerCase() + ".js"), code);
+      opis.push(world + " domen " + M.size + " KB " + Math.round(code.length / 1024));
+    }
+    console.log("scriptlety", r.id + ":", opis.join(", ") || "brak");
+  }
+  // spis dla background.js (update.mjs wpisuje go do środka): co jest w paczce i dla jakich języków
+  fs.writeFileSync(path.join(OUT, "regiony", "index.json"), JSON.stringify(REGIONY.filter((r) => fs.existsSync(path.join(OUT, "rulesets", r.id + ".json"))).map((r) => {
+    const jest = (f) => fs.existsSync(path.join(OUT, f));
+    return { id: r.id, lang: r.lang, ...(jest("regiony/" + r.id + "/ogolne.json") ? { k: 1 } : {}), ...(jest("rulesets/regex/" + r.id + ".json") ? { r: 1 } : {}),
+      js: ["main", "isolated"].filter((w) => jest("regiony/" + r.id + "/" + w + ".js")) };
+  })));
   kw.zapisz();
   if (process.env.ZATWIERDZ) fs.writeFileSync("lists/zatwierdzone.json", JSON.stringify([...wszystkieKod].sort(), null, 0) + "\n");
   console.log("bezpieczeństwo: reguły z kodem", wszystkieKod.size, "w kwarantannie", czeka.length, czeka.slice(0, 8).join("; "), "| pominięte na stronach wrażliwych", wrazliwych);

@@ -103,6 +103,14 @@ const pageSpeed = async () => {
     $("speed").hidden = false;
   } catch (_) {}
 };
+// Listy dla innych krajów (3.45): wiersz widać tylko, gdy przeglądarka ma ustawiony język, dla którego jest lista
+const regiony = (s) => {
+  const j = (s.regiony && s.regiony.jezyki) || [];
+  if (!j.length) return;
+  const n = new Intl.DisplayNames([L("pl", "en")], { type: "language" });
+  $("regHint").textContent = L("Dodatkowe reguły dla stron w językach: ", "Extra rules for sites in: ") + j.map((x) => n.of(x)).join(", ");
+  $("regRow").hidden = false;
+};
 const changed = () => { $("note").style.display = "block"; $("note").scrollIntoView({ block: "nearest" }); };
 
 (async () => {
@@ -122,6 +130,7 @@ const changed = () => { $("note").style.display = "block"; $("note").scrollIntoV
   $("pick").disabled = !/^https?:/.test(tab?.url || "") || s.off || s.paused;
   userRules();
   health(s);
+  regiony(s);
   pageSpeed();
   ytHealth();
 })();
@@ -184,7 +193,7 @@ $("report").onclick = async () => {
   try { const u = new URL(tab.url); add(L("Strona", "Page"), u.origin + u.pathname + (/(^|\.)youtube\.com$/.test(u.hostname) && u.searchParams.get("v") ? "?v=" + u.searchParams.get("v") : "")); } catch (_) { add(L("Strona", "Page"), "-"); }
   add(L("Zablokowane na karcie", "Blocked in tab"), $("n").textContent);
   const st = await send({ type: "ytx-status", host });
-  add(L("Stan", "Status"), (st.off ? L("WYŁĄCZONA", "OFF") : st.paused ? L("wstrzymana na tej stronie", "paused on this site") : L("włączona", "on")) + L(", zestawy reguł ", ", rulesets ") + (st.rulesets || []).length + L(", filtry ", ", filters ") + (st.stamp ? st.stamp.version : "?"));
+  add(L("Stan", "Status"), (st.off ? L("WYŁĄCZONA", "OFF") : st.paused ? L("wstrzymana na tej stronie", "paused on this site") : L("włączona", "on")) + L(", zestawy reguł ", ", rulesets ") + (st.rulesets || []).length + (st.regiony && st.regiony.on.length ? L(", kraje ", ", regional ") + st.regiony.on.join(" ") : "") + L(", filtry ", ", filters ") + (st.stamp ? st.stamp.version : "?"));
   const { feat = {} } = await chrome.storage.local.get("feat");
   add(L("Wyłączone funkcje dodatkowe", "Extra features turned off"), Object.keys(feat).filter((k) => feat[k] === false).join(", ") || L("brak", "none"));
   add(L("Ręcznie ukryte", "Hidden by hand"), (await getUser()).map((x) => (typeof x === "string" ? x : x.s + (x.p ? L(" [tylko ", " [only ") + x.p + "]" : ""))).join(" ;; ") || L("brak", "none"));

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { applyRegistry } from "./lib-manifest.mjs";
 import { buildFirefox } from "./firefox.mjs";
 import { kwarantanna, skrot, DNI } from "./bezpieczenstwo.mjs";
+import { REGIONY, plikListy, niekomercyjna } from "./regiony.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 // Źródła wtyczki (pisane ręcznie) i katalog wynikowy (gotowa wtyczka do wczytania w przeglądarce)
@@ -58,8 +59,8 @@ const certTxt = (json) => {
 // Pliki wtyczki tworzone przez build.mjs
 const OUTPUTS = ["rulesets/index.json",
   "generic.css", "generic-static.css", "yt-static.css", "generic-index.json", ...Array.from({ length: 64 }, (_, i) => "cosmetic/" + String(i).padStart(2, "0") + ".json"), "yt-rules.js",
-  "lib/extended-css.js", "scriptlets/registry.json", "site-static/registry.json"];
-const DIRS = ["cosmetic", "site-static", "scriptlets", "rulesets", "web_accessible_resources"]; // całe katalogi podmieniane w komplecie
+  "lib/extended-css.js", "scriptlets/registry.json", "site-static/registry.json", "regiony/index.json"];
+const DIRS = ["cosmetic", "site-static", "scriptlets", "rulesets", "web_accessible_resources", "regiony"]; // całe katalogi podmieniane w komplecie
 const MAX_RULES = 300000; // limit Chrome dla reguł statycznych z zapasem
 
 const log = (...a) => {
@@ -177,7 +178,7 @@ async function refreshUbol() {
     const rx = path.join(x, "rulesets", "regex", id + ".json");
     if (fs.existsSync(rx)) { JSON.parse(fs.readFileSync(rx, "utf8")); fs.copyFileSync(rx, path.join(out, "regex", id + ".json")); }
   }
-  for (const id of UBOL_EXTRA) {
+  for (const id of [...UBOL_EXTRA, ...REGIONY.map((r) => r.id)]) {
     const f = path.join(x, "rulesets", "main", id + ".json");
     if (!fs.existsSync(f)) continue;
     JSON.parse(fs.readFileSync(f, "utf8"));
@@ -268,6 +269,17 @@ async function main() {
     if (hash(old) !== hash(text)) { changed = true; fs.writeFileSync(file + ".new", text); }
     lists[name] = { ver: headerOf(text), kb: Math.round(text.length / 1024), changed: hash(old) !== hash(text) };
   }
+  // Listy krajów (3.45): żadna nie jest konieczna. Nieosiągalna = zostaje poprzednia (w chmurze z paczki źródeł ostatniego wydania, build.yml).
+  if (!OFFLINE) {
+    const wynik = await Promise.all(REGIONY.map(async (r) => {
+      const file = path.join(DIR, "lists", plikListy(r.id)), t = await getList(r.url);
+      if (t && niekomercyjna(t)) { fs.rmSync(file, { force: true }); return r.id + " LICENCJA ZMIENIONA – pominięta"; }
+      if (!t || t.length < 8000 || t.split("\n").length < 200 || /^\s*<(!doctype|html)/i.test(t)) return r.id + (fs.existsSync(file) ? " poprzednia" : " BRAK");
+      if (!fs.existsSync(file) || hash(fs.readFileSync(file, "utf8")) !== hash(t)) { changed = true; fs.writeFileSync(file, t); }
+      return "";
+    }));
+    log("listy krajów:", REGIONY.length - wynik.filter(Boolean).length + "/" + REGIONY.length, wynik.filter(Boolean).join(", "));
+  }
   // CERT chwilowo niedostępny: wpisy z poprzedniego wydania
   const certF = path.join(DIR, "lists", "cert.txt"), certPrev = path.join(PREV, "rulesets", "cert.json");
   if (!OFFLINE && !fs.existsSync(certF) && !fs.existsSync(certF + ".new") && fs.existsSync(certPrev))
@@ -279,7 +291,7 @@ async function main() {
   const prevStamp = fs.existsSync(stampFile) ? JSON.parse(fs.readFileSync(stampFile, "utf8")) : null;
   // własne poprawki (lists/custom.txt) i wersja silnika budowy też wymuszają przebudowę
   const srcFiles = fs.readdirSync(SRC, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(SRC, f)).isFile()).sort();
-  const customHash = hash([path.join(DIR, "lists", "custom.txt"), path.join(DIR, "build.mjs"), path.join(DIR, "update.mjs"), path.join(DIR, "ubo-scriptlets.mjs"), path.join(DIR, "scriptlet-overrides.mjs"), path.join(DIR, "bezpieczenstwo.mjs"), path.join(DIR, "lists", "zatwierdzone.json"),
+  const customHash = hash([path.join(DIR, "lists", "custom.txt"), path.join(DIR, "build.mjs"), path.join(DIR, "regiony.mjs"), path.join(DIR, "update.mjs"), path.join(DIR, "ubo-scriptlets.mjs"), path.join(DIR, "scriptlet-overrides.mjs"), path.join(DIR, "bezpieczenstwo.mjs"), path.join(DIR, "lists", "zatwierdzone.json"),
     path.join(DIR, "vendor", "ubol", "VERSION"), path.join(DIR, "vendor", "ubo-resources", "VERSION"), ...srcFiles.map((f) => path.join(SRC, f))]
     .map((f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "")).join("|"));
   if (!prevStamp || prevStamp.custom !== customHash) changed = true;
@@ -341,7 +353,7 @@ async function main() {
   if (fs.existsSync(path.join(EXT, "manifest.json"))) fs.copyFileSync(path.join(EXT, "manifest.json"), path.join(BACKUP, "manifest.json"));
   for (const f of OUTPUTS) {
     const cur = path.join(EXT, f);
-    if (fs.existsSync(cur) && !/^(scriptlets|cosmetic)\//.test(f)) fs.copyFileSync(cur, path.join(BACKUP, f));
+    if (fs.existsSync(cur) && !/^(scriptlets|cosmetic|regiony)\//.test(f)) fs.copyFileSync(cur, path.join(BACKUP, f));
   }
   // źródła (kod wtyczki) – manifest z numerem wersji z daty budowy (rośnie przy każdej aktualizacji, wymaga tego Firefox)
   for (const f of srcFiles) {
@@ -364,7 +376,9 @@ async function main() {
     // proces w tle zna swoją wersję: gdy Chrome uruchomi starą kopię, odświeży się sam (3.33)
     const bgp = path.join(EXT, "background.js"), bg = fs.readFileSync(bgp, "utf8"), W = 'const WERSJA = "dev";';
     if (bg.split(W).length !== 2) fail("background.js bez miejsca na numer wersji");
-    fs.writeFileSync(bgp, bg.replace(W, `const WERSJA = "${m.version}";`));
+    const R = "const REGIONY = [];"; // 3.45: spis pakietów krajów w środku procesu w tle – bez czytania pliku przy każdym wybudzeniu
+    if (bg.split(R).length !== 2) fail("background.js bez miejsca na spis krajów");
+    fs.writeFileSync(bgp, bg.replace(W, `const WERSJA = "${m.version}";`).replace(R, () => "const REGIONY = " + fs.readFileSync(path.join(STAGE, "regiony", "index.json"), "utf8") + ";"));
   }
   for (const f of OUTPUTS) {
     fs.mkdirSync(path.dirname(path.join(EXT, f)), { recursive: true });

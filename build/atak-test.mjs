@@ -21,6 +21,10 @@ fs.appendFileSync(path.join(B, "lists", "ubo.txt"), "\n" + [
   `onet.pl##.zatruty-styl:style(background: url(https://${Z}/szpieg.png) !important)`,
   `##.x{} body{background:url(https://${Z}/d.png)}`,
 ].join("\n") + "\n");
+// włamanie do listy kraju: trusted-* nigdy, bank nigdy, styl z sieci nigdy, YouTube nietknięty
+const kraj = path.join(B, "lists", "reg-deu-0.txt");
+if (fs.existsSync(kraj)) fs.appendFileSync(kraj, "\n" + [`bild.de##+js(trusted-create-html, body, <img src=https://${Z}/k.png>)`, `meinebank.de##+js(set, zatruty_bank, true)`, `www.youtube.com##+js(set, zatruty_urzad, 1)`,
+  `bild.de##.zatruty-styl:style(background: url(https://${Z}/k2.png) !important)`, `bild.de##+js(set, kraj_test_ok, 1)`].join("\n") + "\n");
 // włamanie do listy oszustów: próba odcięcia dużych serwisów i całych końcówek domen
 fs.appendFileSync(path.join(B, "lists", "cert.txt"), "\n" + ["pl", "com.pl", "google.com", "allegro.pl", "www.mbank.pl", "github.io", "cert-test-ok.example"].join("\n") + "\n");
 const rf = path.join(B, "vendor", "ubol", "main", "easylist.json"), rules = JSON.parse(fs.readFileSync(rf, "utf8")), n0 = rules.length;
@@ -43,6 +47,7 @@ try {
   buduj();
   ok(!zawiera(Z).length, "nowy kod z zatrutej listy nie wszedł (kwarantanna) " + zawiera(Z).join());
   ok(!zawiera("zatruty_bank").length && !zawiera("zatruty_urzad").length, "żadnych skryptów z list na stronach banków i urzędów");
+  if (fs.existsSync(kraj)) ok(zawiera("kraj_test_ok").join() === path.join("regiony", "deu-0", "main.js"), "lista kraju trafia tylko do swojego pakietu");
   ok(!zawiera("zatruty-test").length, "przekierowania na obcy serwer i zmiany nagłówków odrzucone");
   ok(JSON.parse(fs.readFileSync(path.join(OUT, "rulesets", "easylist.json"), "utf8")).length > n0 * 0.9, "zwykłe reguły zostały");
   const oszusci = JSON.parse(fs.readFileSync(path.join(OUT, "rulesets", "cert.json"), "utf8")).flatMap((r) => r.condition.requestDomains);

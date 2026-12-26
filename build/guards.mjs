@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { zlaRegula, chroniona } from "./bezpieczenstwo.mjs";
+import { REGIONY, KOSZE } from "./regiony.mjs";
 
 export function runGuards(dir) {
   const rd0 = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch (_) { return ""; } };
@@ -230,7 +231,7 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.39: dobrowolne wpłaty – adres nie może się zmienić po cichu (ani w okienku, ani na stronie), nic nie jest pobierane z serwisu
   // wpłat, a prośba pokazuje się dopiero po 3 dniach i po zamknięciu milknie na co najmniej 7 dni
   const strona = fs.readFileSync(new URL("../site-src/index.html", import.meta.url), "utf8"), pop = rd("popup.js"), adresy = (s) => (s.match(/https?:\/\/[^\s"'`<>)]+/g) || []);
-  check(adresy(pop + rd("popup.html")).join() === "https://adkick-app.github.io/adkick/#wsparcie" && !/buycoffee/i.test(pliki.filter((f) => /\.(js|html)$/.test(f) && !/^(rulesets|scriptlets|cosmetic|web_accessible_resources|war|lib)[\\/]/.test(f)).map((f) => rd0(f)).join("")), "okienko: zmieniony albo dodatkowy adres (wpłaty tylko przez stronę AdKick, wersja 3.39)");
+  check(adresy(pop + rd("popup.html")).join() === "https://adkick-app.github.io/adkick/#wsparcie" && !/buycoffee/i.test(pliki.filter((f) => /\.(js|html)$/.test(f) && !/^(rulesets|scriptlets|cosmetic|regiony|web_accessible_resources|war|lib)[\\/]/.test(f)).map((f) => rd0(f)).join("")), "okienko: zmieniony albo dodatkowy adres (wpłaty tylko przez stronę AdKick, wersja 3.39)");
   check(adresy(strona).filter((u) => /buycoffee/i.test(u)).join() === "https://buycoffee.to/adkick" && /id="wsparcie"/.test(strona) && !/<(iframe|script|img)[^>]+src="(https?:)?\/\//i.test(strona), "strona AdKick: zmieniony adres wpłat albo element wczytywany z obcej strony (wersja 3.39)");
   // 3.43: prywatność – opis danych wpłacających zostaje, a na stronie i w paczce nie ma żadnego adresu e-mail autora
   check(/id="dane"/.test(strona) && /niczego nie odblokowuje/.test(strona) && !/[\w.+-]+@(gmail|outlook|hotmail|wp|o2|onet|interia)\.[a-z]+/i.test(strona + pop + rd("popup.html") + rd("licencje.html")), "strona AdKick: brak opisu danych wpłacających albo widoczny prywatny e-mail (wersja 3.43)");
@@ -258,6 +259,18 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   const linki = (s) => [...s.matchAll(/href="([^"#]+)"/g)].map((m) => m[1].replace(/^\.\.\//, "").replace("install.ps1", "zainstaluj.ps1")).filter((u) => !/^(en\/|\?pl)$/.test(u)).sort().join();
   const strEn = fs.readFileSync(new URL("../site-src/en.html", import.meta.url), "utf8");
   check(linki(strona) === linki(strEn) && linki(rd("licencje.html")) === linki(rd("licenses.html")) && /do not unlock anything/.test(strEn) && /id="dane"/.test(strEn) && /id="wsparcie"/.test(strEn), "strona albo licencje: wersja angielska ma inne linki niż polska (wersja 3.44)");
+  // 3.45: listy innych krajów – wyłączone w manifeście, włączane wg języka przeglądarki, każda z podaną licencją
+  { const bg = rd("background.js"), REG = JSON.parse(/const REGIONY = (\[.*\]);/.exec(bg)?.[1] || "[]"), rr = man.declarative_net_request?.rule_resources || [], wyl = rr.filter((r) => r.enabled === false).map((r) => r.id);
+    check(/filter\(\(r\) => r\.enabled\)/.test(bg) && /feat\.region === false/.test(bg) && /data-feat="region"/.test(rd("popup.html")), "listy krajów włączane wszystkim albo bez wyłącznika (wersja 3.45)");
+    if (rd("rulesets/index.json")) {
+      check(REG.length >= 15 && REG.map((r) => r.id).join() === wyl.join() && REG.every((r) => r.lang.length && !r.lang.includes("pl") && !r.lang.includes("en")), "listy krajów: spis w background.js nie zgadza się z manifestem albo włączają się każdemu (wersja 3.45)");
+      check(["deu-0", "fra-0", "spa-1", "ita-0"].filter((id) => REG.some((r) => r.id === id && r.k)).length >= 3, "listy krajów: brak reguł stron dla głównych języków (wersja 3.45)");
+      check(REG.every((r) => (!r.r || !!rd("rulesets/regex/" + r.id + ".json")) && r.js.every((w) => /accounts\\\.google/.test(rd("regiony/" + r.id + "/" + w + ".js")) && !/[^\x00-\x7f]/.test(rd("regiony/" + r.id + "/" + w + ".js"))) && (!r.k || spis("regiony/" + r.id).filter((f) => /^\d\d\.json$/.test(f)).length === KOSZE)), "listy krajów: brak pliku albo scriptlety działają na stronach banków (wersja 3.45)");
+      check(rr.length - wyl.length <= 14 && !/rulesets\/regex\/[a-z]{3}-\d/.test(rd("rulesets/regex/index.json")), "za dużo włączonych zestawów reguł (Firefox: najwyżej 20) albo regex krajów u wszystkich (wersja 3.45)");
+      check(!/url\(\s*["']?(https?:)?\/\//i.test(pliki.filter((f) => /^regiony[\\/].*\.json$/.test(f)).map((f) => rd0(f)).join("")), "styl z listy kraju pobiera coś z sieci (wersja 3.45)");
+    }
+    const not = fs.readFileSync(new URL("../NOTICE", import.meta.url), "utf8"), zrodla = REGIONY.map((r) => r.url.match(/easylist\.to|adblockplus|adtidy|void\.gr|lepik|(?:usercontent\.com|\/gh)\/([\w-]+)/)).map((m) => (m ? { "easylist.to": "EasyList Germany", adblockplus: "EasyList Germany", adtidy: "AdguardFilters", "void.gr": "kargig", lepik: "sander85" }[m[0]] || m[1] : "adres spoza spisu"));
+    check(zrodla.every((z) => not.includes(z) && rd("licencje.html").includes(z) && rd("licenses.html").includes(z)), "lista kraju bez wpisu o licencji w NOTICE i licencje.html (wersja 3.45)"); }
   // 3.9: ręczne ukrywanie elementów
   check(/adkPicker/.test(rd("picker.js")) && /__adkUserCss/.test(rd("cosmetic.js")) && /picker\.js/.test(rd("popup.js")), "brak ręcznego ukrywania elementów (wersja 3.9)");
   // 3.40: strona otwarta razem z przeglądarką albo podczas przeładowania wtyczki zostawała bez ochrony („na wp.pl znowu reklamy na cały ekran”)

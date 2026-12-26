@@ -29,7 +29,22 @@ obsługiwanych reguł, własne poprawki z build/lists/custom.txt). Reguły z lis
 - Lista Ostrzeżeń przed niebezpiecznymi stronami – CERT Polska / NASK-PIB – wykorzystanie „w dowolnym celu, w tym w celach
   komercyjnych” (zasady: https://cert.pl/lista-ostrzezen/). Podanie źródła nie oznacza współpracy ani rekomendacji.
 
+Listy dla innych krajów (od 3.45; włączane tylko dla języków ustawionych w przeglądarce; spis adresów: build/regiony.mjs):
+- EasyList Germany, EasyList Italy, EasyList Spanish – autorzy EasyList – licencja jak EasyList – https://easylist.to/pages/licence.html
+- AdGuard French, Spanish/Portuguese, Dutch, Turkish, Ukrainian – © AdGuard Software Ltd. – GPL-3.0 – https://github.com/AdguardTeam/AdguardFilters
+- EasyList Czech and Slovak – CC BY-SA 4.0 – https://github.com/tomasko126/easylistczechandslovak
+- hufilter (węgierska) – CC BY 4.0 – https://github.com/hufilter/hufilter
+- ROad Block List Light (rumuńska) – MIT – https://github.com/tcptomato/ROad-Block
+- Frellwit's Swedish Filter – GPL-3.0 – https://github.com/lassekongo83/Frellwits-filter-lists
+- Dandelion Sprouts nordiske filtre – Dandelicence – https://github.com/DandelionSprout/adfilt/blob/master/LICENSE.md
+- Adblock List for Finland – Unlicense – https://github.com/finnish-easylist-addition/finnish-easylist-addition
+- Greek AdBlock Filter – CC BY-SA 4.0 – https://github.com/kargig/greek-adblockplus-filter
+- EasyList Lithuania – GPL-3.0 – https://github.com/EasyList-Lithuania/easylist_lithuania
+- Latvian List – CC BY-SA 4.0 – https://github.com/Latvian-List/adblock-latvian
+- Eesti saitidele kohandatud filter (estońska) – CC0 1.0 – https://github.com/sander85/uBO-et
+- Slovenian List – Unlicense – https://github.com/betterwebleon/slovenian-list
+
 UWAGA dla opiekunów projektu: wtyczka NIE używa list z licencjami niekomercyjnymi – dzięki temu wolno przyjmować
 dobrowolne wpłaty. Nie dodawać takich list: Oficjalne Polskie Filtry (MajkiIT, CC BY-NC-SA 4.0 – usunięte w 3.24),
-lista Petera Lowe'a (McRae GPL – usunięta w 3.23), URLhaus (regulamin abuse.ch – usunięta w 3.38). Polskie strony = własne reguły w custom.txt, pisane od zera na
+lista bułgarska ze stanev.org (brak licencji), RU AdList (licencja niepodana wprost), lista Petera Lowe'a (McRae GPL – usunięta w 3.23), URLhaus (regulamin abuse.ch – usunięta w 3.38). Polskie strony = własne reguły w custom.txt, pisane od zera na
 podstawie własnych pomiarów stron, bez przepisywania i wzorowania się na tych listach.
