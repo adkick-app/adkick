@@ -26,9 +26,13 @@ export function zapiszLocales(ext) {
   }
 }
 
+// Wpłaty: poza polską stroną zawsze po angielsku (decyzja użytkownika, 26.12.2026), bo tylko taki język ma obok polskiego serwis wpłat.
+// Tłumaczenia tej części zostają w plikach języków – wystarczy tu wpisać false.
+const WPLATY_PO_ANGIELSKU = true, WPLATY = /^s(Wsp|WspP|WspBtn|Jak|J[1-4]|Dobr|Dane)$/;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export function strona(j, { PAGES = "", REPO = "", VERSION = "" } = {}) {
-  const t = teksty(j), pl = j === "pl", B = pl ? "" : "../";
+  const t = teksty(j), pl = j === "pl", B = pl ? "" : "../", ang = WPLATY_PO_ANGIELSKU && !pl;
+  if (ang) for (const [k, v] of Object.entries(teksty("en"))) if (WPLATY.test(k)) t[k] = v;
   const html = (k, adres) => esc(t[k]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/\[(.+?)\]/g, (_, x) => `<a href="${adres}">${x}</a>`);
   const wybor = JEZYKI.map((x) => [x, teksty(x).nazwa]).sort((a, b) => a[1].localeCompare(b[1], "en"))
     .map(([x, n]) => `<option value="${x === "pl" ? (pl ? "?pl" : "../?pl") : B + x + "/"}" lang="${x}"${x === j ? " selected" : ""}>${n}</option>`).join("");
@@ -39,7 +43,7 @@ export function strona(j, { PAGES = "", REPO = "", VERSION = "" } = {}) {
     .replaceAll("__JS__", JSON.stringify({ stan: t.sStan, kopiuj: t.sKopiuj, skop: t.sSkop, ff: t.sFfBrak }).replace(/</g, "\\u003c"))
     .replaceAll("__ALT__", JEZYKI.map((x) => `<link rel="alternate" hreflang="${x}" href="__PAGES__/${x === "pl" ? "" : x + "/"}">`).join("\n") + '\n<link rel="alternate" hreflang="x-default" href="__PAGES__/en/">')
     .replaceAll("__KODY__", JEZYKI.join(" ")).replaceAll("__WYBOR__", wybor).replaceAll("__INST__", pl ? "zainstaluj.ps1" : "install.ps1").replaceAll("__ODINST__", pl ? "odinstaluj.ps1" : "uninstall.ps1")
-    .replaceAll("__J__", j).replaceAll("__B__", B).replaceAll("__PAGES__", PAGES).replaceAll("__REPO__", REPO).replaceAll("__VERSION__", VERSION);
+    .replaceAll("__JW__", ang ? "en" : j).replaceAll("__J__", j).replaceAll("__B__", B).replaceAll("__PAGES__", PAGES).replaceAll("__REPO__", REPO).replaceAll("__VERSION__", VERSION);
 }
 export const instalator = (j) => Object.entries(teksty(j)).filter(([k]) => instalatora(k)).map(([k, v]) => k + " = " + v).join("\n") + "\n";
 

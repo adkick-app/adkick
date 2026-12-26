@@ -171,8 +171,12 @@ $("lic").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome
 // Dobrowolne wpłaty (3.39): zwykły link do strony AdKick, bez pobierania czegokolwiek z serwisu wpłat. Przycisk u góry jest zawsze,
 // prośba z uzasadnieniem po 3 dniach używania. „Nie teraz” chowa ją na 7 dni, przejście do wpłaty na 30 dni.
 const WSPARCIE = "https://adkick-app.github.io/adkick/" + (J === "pl" ? "?pl" : J + "/") + "#wsparcie"; // strona w tym samym języku co okienko
+// 3.49: serwis wpłat zna tylko polski i angielski, a obcemu językowi pokazuje polski. Poza Polską przed przejściem do wpłaty prosimy
+// tylko ten serwis o angielski: reguła zmienia nagłówek języka przy otwieraniu jego strony i znika z zamknięciem przeglądarki.
+const wplatyPoAngielsku = () => J === "pl" ? null : chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [9001], addRules: [{ id: 9001, priority: 1,
+  action: { type: "modifyHeaders", requestHeaders: [{ header: "accept-language", operation: "set", value: "en" }] }, condition: { requestDomains: ["buycoffee.to"], resourceTypes: ["main_frame"] } }] }).catch(() => {});
 const wspCisza = (dni) => { $("wsp").hidden = true; return chrome.storage.local.set({ wspCisza: Date.now() + dni * 864e5 }); };
-$("wspLink").onclick = $("wspGo").onclick = async (e) => { e.preventDefault(); await wspCisza(30); await chrome.tabs.create({ url: WSPARCIE }); window.close(); };
+$("wspLink").onclick = $("wspGo").onclick = async (e) => { e.preventDefault(); await wspCisza(30); await wplatyPoAngielsku(); await chrome.tabs.create({ url: WSPARCIE }); window.close(); };
 $("wspX").onclick = () => wspCisza(7);
 (async () => {
   const { wspOd, wspCisza: cisza = 0 } = await chrome.storage.local.get(["wspOd", "wspCisza"]);

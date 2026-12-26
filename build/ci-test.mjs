@@ -721,7 +721,7 @@ async function langTest(c, extId, dir) {
     await Promise.all([["pl-PL,pl,en-US", "/", "/", "pl"], ["de-DE,de", "/#wsparcie", "/de/#wsparcie", "de"], ["en-GB,en,pl", "/", "/en/", "en"], ["ja,ko", "/", "/en/", "en"], ["nn-NO,en", "/", "/nb/", "nb"], ["pt-BR,pt", "/", "/pt/", "pt"], ["ja,uk,en", "/", "/uk/", "uk"], ["de-DE,de", "/?pl#wsparcie", "/?pl#wsparcie", "pl"], ["de-DE,de", "/fr/", "/fr/", "fr"]].map(async ([jezyki, adres, chce, j]) => {
       const k = await karta(baza + adres, jezyki, 1200, 900, "", 1800);
       const o = await evalIn(c, k.s, "({u:location.pathname+location.search+location.hash,l:document.documentElement.lang,t:document.body.innerText,szer:document.documentElement.scrollWidth,kroki:document.querySelectorAll('ol.krok li').length,w:document.getElementById('jezyk').selectedOptions[0].lang})");
-      if (o.u !== chce || o.l !== j || o.w !== j || o.szer > 1200 || o.kroki !== (j === "pl" ? 0 : 4) || !o.t.includes(teksty(j).sWspP)) zle.push("strona " + jezyki + " " + adres + " → " + o.u + " " + o.l + ", kroki " + o.kroki);
+      if (o.u !== chce || o.l !== j || o.w !== j || o.szer > 1200 || o.kroki !== (j === "pl" ? 0 : 4) || !o.t.includes(teksty(j).sLead) || !o.t.includes(teksty(j === "pl" ? "pl" : "en").sWspP)) zle.push("strona " + jezyki + " " + adres + " → " + o.u + " " + o.l + ", kroki " + o.kroki);
       await k.koniec();
     }));
     if (!/iUsun = \S/.test(instalator("de"))) zle.push("instalator: brak tekstów");
@@ -734,8 +734,8 @@ async function langTest(c, extId, dir) {
       const kopia = fs.mkdtempSync(path.join(os.tmpdir(), "adk-ext-")); // osobna kopia: przeglądarka zapisuje w folderze wtyczki swój indeks reguł
       fs.cpSync(dir, kopia, { recursive: true, filter: (p) => !/[\\/]_metadata([\\/]|$)/.test(p) });
       const id = await loadExt(d, kopia); await sleep(3000);
-      const o = await evalIn(d, (await openPage(d, "chrome-extension://" + id + "/popup.html", 1500)).sessionId, "({l:document.documentElement.lang,t:document.body.innerText,o:chrome.runtime.getManifest().description,ui:chrome.i18n.getUILanguage()})");
-      if (o.l !== j || !o.t.includes(teksty(j).tu) || o.o !== teksty(j).opis) zle.push("przeglądarka " + okno + " (" + o.ui + "): okienko " + o.l + ", opis „" + o.o.slice(0, 40) + "”");
+      const o = await evalIn(d, (await openPage(d, "chrome-extension://" + id + "/popup.html", 1500)).sessionId, "(async()=>({l:document.documentElement.lang,t:document.body.innerText,o:chrome.runtime.getManifest().description,ui:chrome.i18n.getUILanguage(),r:await wplatyPoAngielsku().then(()=>chrome.declarativeNetRequest.getSessionRules()).then((l)=>l.filter((x)=>x.action.requestHeaders?.[0].value==='en').length)}))()");
+      if (o.l !== j || !o.t.includes(teksty(j).tu) || o.o !== teksty(j).opis || o.r !== 1) zle.push("przeglądarka " + okno + " (" + o.ui + "): okienko " + o.l + ", opis „" + o.o.slice(0, 40) + "”");
     } catch (e) { zle.push("przeglądarka " + okno + ": " + e.message.slice(0, 150)); }
     finally { d.close(); proc.kill(); }
   }));
