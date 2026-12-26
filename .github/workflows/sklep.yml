@@ -47,10 +47,10 @@ jobs:
         run: |
           L=$(node -p "require('./build/podpis/sklep.json').version.license")
           case "$L" in GPL-3.0-only|MPL-2.0|MIT) echo "licencja $L";; *) echo "sklep nie zna licencji $L"; exit 1;; esac
-      - name: Opisy w 24 językach
+      - name: Opisy w 20 językach (tyle przyjmuje sklep)
         run: |
           node build/jezyki.mjs sklep
-          node -e "const s=require('./build/podpis/sklep.json'),n=Object.keys(s.summary).length;console.log('opisy:',n,Object.keys(s.summary).join(' '));process.exit(n===24&&Object.values(s.summary).every((x)=>x&&x.length<=250)?0:1)"
+          node -e "const s=require('./build/podpis/sklep.json'),n=Object.keys(s.summary).length;console.log('opisy:',n,Object.keys(s.summary).join(' '));process.exit(n===20&&Object.values(s.summary).every((x)=>x&&x.length<=250)?0:1)"
       - name: Zgłoszenie do sklepu
         if: inputs.wyslij
         env:

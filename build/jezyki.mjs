@@ -53,8 +53,9 @@ export const instalator = (j) => Object.entries(teksty(j)).filter(([k]) => insta
 
 // Opis w sklepie Mozilli: te same teksty co na stronie (kody języków takie, jakich używa sklep)
 const SKLEP = { es: "es-ES", nb: "nb-NO", pt: "pt-PT", sv: "sv-SE" };
+const BEZ_SKLEPU = ["da", "et", "lt", "lv"]; // Mozilla odrzuca całe zgłoszenie („language code is invalid”), te osoby widzą opis angielski
 export function opisySklepu(s) {
-  for (const j of JEZYKI.filter((x) => x !== "pl" && x !== "en")) {
+  for (const j of JEZYKI.filter((x) => x !== "pl" && x !== "en" && !BEZ_SKLEPU.includes(x))) {
     const t = teksty(j), k = SKLEP[j] || j, czysty = (x) => x.replace(/\*\*|`/g, "").replace(/\[(.+?)\]/g, "$1");
     s.name[k] = "AdKick"; s.summary[k] = t.opis;
     s.description[k] = [czysty(t.sLead), t.sRobi + ":\n" + ["sR1", "sR2", "sR3", "sR4", "sR5", "sR6"].map((x) => "- " + czysty(t[x])).join("\n")].join("\n\n");
