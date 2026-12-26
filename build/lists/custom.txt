@@ -304,3 +304,13 @@ tabletowo.pl##article:has(.sponsored-label)
 focus.pl##article[class*="fc-Card"]:has(.fc-CategoryBadgeList span:has-text(/^\s*Materiał promocyjny\s*$/i))
 ! --- 3.42 (25.12.2026): strumyk.cv – skrypt reklam wczytywany przy każdym wejściu (pozostałe sieci reklam blokują już listy)
 ||cautiousfloor.com^$third-party
+
+! --- 3.46: reklamy bez podpisu i bloki zakupowe, które zostawały (przegląd 24 polskich portali, 26.12.2026)
+! Onet: kafel wśród artykułów bez napisu „Materiał promocyjny”; zdradza go link oznaczony przez stronę jako reklamowy (nofollow – żaden zwykły artykuł go nie ma)
+onet.pl##article:has(> a[rel~="nofollow"]):not(:has(h1, p))
+! Onet: blok „Odkryj więcej” z samymi reklamami – znika razem z nagłówkiem
+onet.pl##section[class*="StandardLeftFeedContainer"]:has([class*="SponsoringLabel_SponsoringLabel"]):not(:has(article > a[href*="onet.pl/"], article > a[href*="fakt.pl/"], article > a[href*="plejada.pl/"]))
+fakt.pl##section.shopping-offers
+interia.pl##div#oferty.section-oferty
+gazeta.pl##div.newspapers:has(> .businessType__label--sticky)
+wp.pl,money.pl,o2.pl,dobreprogramy.pl,abczdrowie.pl,parenting.pl,fotoblogia.pl,kafeteria.pl,polygamia.pl,gadzetomania.pl,autokult.pl,jastrzabpost.pl,komorkomania.pl,pysznosci.pl,wawalove.pl,totalmoney.pl,benchmark.pl##.wp-teasers-grid > div:has(a.wp-tile-small span:has-text(/^\s*Mat(\.|eriał)\s*sponsorowany\s*$/i))
