@@ -389,7 +389,8 @@ function speedUp() {
         if (WPH && hiddenLabel(el)) { el.__ytx = 9; return true; }
         el.__ytx = (el.__ytx || 0) + 1; return false; // jeszcze nie wyrenderowany – spróbuj później
       }
-      if (r.height <= 40 && pustaRamka(el)) { el.__ytx = 9; return true; }
+      // 3.52: także napis rozciągnięty na całe miejsce po reklamie (corriere.it, yahoo.com: 300×600) – byle nie duży nagłówek
+      if ((r.height <= 40 || parseFloat(getComputedStyle(el).fontSize) <= 20) && pustaRamka(el)) { el.__ytx = 9; return true; }
       if (r.width > 260 || r.height > 40) { if (document.readyState === "loading") return false; el.__ytx = 9; return true; }
       if (el.closest("footer,nav")) { el.__ytx = 9; return true; }
       let c = el;

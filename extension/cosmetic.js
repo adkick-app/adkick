@@ -49,7 +49,9 @@
     const until = performance.now() + Math.max(4, Math.min(12, dl.timeRemaining()));
     while (qi < queue.length) {
       collect(queue[qi++]);
-      if ((qi & 255) === 0 && performance.now() > until) break;
+      // 3.52: co najmniej 2048 elementów naraz (ok. 1 ms pracy). Na zajętym komputerze zegar uciekał już po 256, a następna porcja czekała
+      // 200 ms – przegląd dużej strony trwał 7–10 s i tyle było widać okno cookies na cnn.com i usatoday.com.
+      if ((qi & 2047) === 0 && performance.now() > until) break;
     }
     if (pend.length) schedule();
     if (qi < queue.length) idle(work, { timeout: 200 });
@@ -61,8 +63,9 @@
     for (let i = 0; i < l.length; i++) queue.push(l[i]);
     if (!busy) { busy = true; idle(work, { timeout: 200 }); }
   };
+  let flushAt = -1e9;
   const flush = () => {
-    timer = 0;
+    timer = 0; flushAt = performance.now();
     if (!ready || stopped || !pend.length) return;
     const toks = pend;
     pend = [];
@@ -73,6 +76,9 @@
   let unwatch = () => {};
   const onChange = (roots, muts) => {
     for (const m of muts) if (m.type === "attributes" && m.attributeName !== "src") collect(m.target); // klasa/id nadane po wstawieniu
+    // 3.52: sam wstawiony element (i jego dzieci) od razu, poza kolejką: okna i bannery to zwykle jeden nowy element z własną nazwą
+    for (let i = 0, k = 0; i < roots.length && k < 300; i++, k++) { collect(roots[i]); for (let c = roots[i].firstElementChild, j = 0; c && j < 4; c = c.nextElementSibling, j++, k++) collect(c); }
+    if (pend.length && ready && !timer && performance.now() - flushAt > 150) flush();
     for (const n of roots) scan(n);
     if (pend.length) schedule();
   };

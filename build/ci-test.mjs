@@ -149,6 +149,7 @@ async function gate(dir, part = "") {
       if (only("podstawy")) {
       fails.push(...(await costTest(c)));
       fails.push(...(await emptyTest(c)));
+      fails.push(...(await zajetaTest(c)));
       fails.push(...(await linkTest(c, await swSession(c, id))));
       fails.push(...(await tileTest(dir, 9331)));
       fails.push(...(await kartyTest(dir, 9332)));
@@ -199,7 +200,7 @@ async function gate(dir, part = "") {
 // node ci-test.mjs koszt <katalog>: sam test kosztu
 async function koszt(dir) { // JEZYKI="de,fr": z listami krajów
   const { proc, ws } = await launch(+process.env.PORT || 9302, process.env.JEZYKI), c = await connect(ws);
-  try { await loadExt(c, dir); await sleep(3000); const f = [...(await costTest(c)), ...(await emptyTest(c))]; console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
+  try { await loadExt(c, dir); await sleep(3000); const f = [...(await costTest(c)), ...(await emptyTest(c)), ...(await zajetaTest(c))]; console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
 }
 
 // YouTube w bramce: (1) żaden błąd w konsoli nie może pochodzić z plików wtyczki (wersja 3.7: "Blocked script
@@ -451,6 +452,7 @@ async function emptyTest(c) {
       <div style="padding:9px">${box("z1", '<div style="display:flex"><span>Reklama</span><button><span>Zgłoś</span><svg width="16" height="16"></svg></button></div><script>var pusto=1</script>')}</div>
       <div>${box("z2", "<p>ADVERTISEMENT</p>")}</div><div>${box("z3", "<div><div>Anzeige</div></div>")}</div>
       <div>${box("z5", "<div>Pubblicità</div>")}</div><div>${box("z6", "<span>Annons</span>")}</div>
+      <div>${box("z7", '<p style="margin:0;height:400px;text-align:center">Pubblicità</p>')}</div><div>${box("t8", '<p style="margin:0;height:400px;font-size:40px">Werbung</p>')}</div>
       <div>${box("t6", '<span>Werbung</span><p>Agentur Muster</p>')}</div><div>${box("t7", '<span>Publicidad</span><canvas width="300" height="250"></canvas>')}</div>
       <div><nav>${box("t1", "<span>Reklama</span>")}</nav></div><div>${box("t2", '<b>Reklama</b><a href="/cennik">Zamów</a>')}</div>
       <div>${box("t3", "<span>Reklama</span><p>Ten artykuł opisuje rynek reklamy w Polsce.</p>")}</div>
@@ -465,10 +467,31 @@ async function emptyTest(c) {
     const w = await evalIn(c, p.sessionId, `(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),v=(i)=>+(document.getElementById(i).getClientRects().length>0);
       const d=document.createElement('div');d.innerHTML=${JSON.stringify(`<div>${box("z4", "<span>Reklama</span>")}</div><div>${box("t5", "<span>Reklama</span>")}</div>`)};document.body.append(d);await w(1200);const ukryta=1-v('t5');
       const a=document.createElement('div');a.innerHTML='<h2>Artykuł</h2><p>'+'Prawdziwa treść strony. '.repeat(20)+'</p>';document.getElementById('t5').append(a);await w(1200);
-      return ['z1','z2','z3','z4','z5','z6'].map(v).join('')+' '+['t1','t2','t3','t4','t5','t6','t7'].map(v).join('')+' '+ukryta})()`);
-    console.log("puste ramki:", w === "000000 1111111 1" ? "OK" : "ŹLE", w);
-    return w === "000000 1111111 1" ? [] : ["puste ramki po reklamach: " + w + " zamiast 000000 1111111 1"];
+      return ['z1','z2','z3','z4','z5','z6','z7'].map(v).join('')+' '+['t1','t2','t3','t4','t5','t6','t7','t8'].map(v).join('')+' '+ukryta})()`);
+    const DOBRZE = "0000000 11111111 1";
+    console.log("puste ramki:", w === DOBRZE ? "OK" : "ŹLE", w);
+    return w === DOBRZE ? [] : ["puste ramki po reklamach: " + w + " zamiast " + DOBRZE];
   } finally { if (p) await p.done(); srv.close(); }
+}
+
+// 3.52: strona, która sama zajmuje cały procesor (15 tys. elementów, praca po 200 ms bez przerwy), a potem pokazuje okno cookies.
+// Do 3.51 wtyczka przeglądała taką stronę po 256 elementów co 200 ms i okno było widać ponad 9 s (cnn.com, usatoday.com na zajętym komputerze).
+async function zajetaTest(c) {
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end(`<!doctype html><title>zajeta</title><h1>Artykuł</h1><div id="x"></div><script>
+    let h="";for(let i=0;i<15000;i++)h+='<div class="a'+i+' b'+i%700+'"><span>t</span></div>';x.innerHTML=h;
+    setInterval(()=>{const e=performance.now()+200;while(performance.now()<e);},210);self.w={jest:0,ms:0,koniec:0};
+    setTimeout(()=>{const d=document.createElement("div");d.id="onetrust-consent-sdk";d.innerHTML='<div id="onetrust-banner-sdk" style="position:fixed;bottom:0;height:300px;width:100%">Cookies</div>';document.body.append(d);w.jest=performance.now();
+    const b=document.getElementById("onetrust-banner-sdk"),t=()=>{const n=performance.now();if(b.getClientRects().length)w.ms=n-w.jest;else w.koniec||=n;requestAnimationFrame(t)};t()},1500)</script>`); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  let p;
+  try {
+    p = await openPage(c, "about:blank", 0, true);
+    await c.send("Emulation.setCPUThrottlingRate", { rate: 4 }, p.sessionId); // bez tego szybka maszyna przepuszczała też starą wersję
+    await c.send("Page.navigate", { url: "http://127.0.0.1:" + srv.address().port + "/" }, p.sessionId); await sleep(9000);
+    const w = await evalIn(c, p.sessionId, "self.w"), ok = w.jest > 0 && w.koniec > 0 && w.ms < 3000;
+    console.log("okno cookies na zajętej stronie:", ok ? "OK" : "ŹLE", Math.round(w.ms) + " ms", JSON.stringify(w));
+    return ok ? [] : [`okno cookies na zajętej stronie widać ${Math.round(w.ms)} ms (limit 3000)`];
+  } finally { if (p) await p.done(); srv.closeAllConnections(); srv.close(); }
 }
 
 // 3.36: kafel z etykietą „Materiał promocyjny” (reguła po napisie) nie może się pokazać ani w jednej klatce, także wstawiony później;

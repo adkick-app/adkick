@@ -336,3 +336,17 @@ oe24.at##div[data-testid="section-title"]:has(h2:has-text(/^\s*xxxlutz\s*$/i))
 stern.de##article.teaser:has(.teaser__ad-labels)
 stern.de##.widget-element:has(> .vergleichsinfo--anzeige)
 n-tv.de##article:has(span[class*="Teaser_ad__"]):not(:has(h1))
+! --- 3.52: kafle i bloki sponsorowane na portalach włoskich, francuskich, holenderskich i brytyjskich (własne pomiary 65 stron, 27.12.2026)
+corriere.it##div.sponsor-strip
+corriere.it##section.adv-native-strip
+tgcom24.mediaset.it##article[data-testid="item-big-root"]:has([data-testid="footer-card-elements"] span:has-text(/^\s*contenuto sponsorizzato\s*$/i))
+lemonde.fr##li.ds-area--roll__item.pub
+lemonde.fr##li.ds-area--roll__item.roll-ops
+programme-tv.net##.gridRow-ad
+programme-tv.net##.ads-tabletDesktop
+ad.nl##li.articles-list__item:has(> .ankeiler > a.branded-content)
+nu.nl##li.contentlist__item:has(a.branded--nushop[rel~="sponsored"])
+independent.co.uk##article:has(.slot-primary > a:has-text(/^\s*sponsored\s*$/i))
+techradar.com,tomsguide.com,pcgamer.com,tomshardware.com,gamesradar.com,livescience.com,space.com,t3.com,whathifi.com,creativebloq.com##li.wdn-listv2-item:has(span.listing__text--sponsorship-disclaimer:has-text(/^\s*Sponsored by /i))
+! puste miejsce na baner nad stroną
+express.co.uk##div#superbanner
