@@ -350,3 +350,9 @@ independent.co.uk##article:has(.slot-primary > a:has-text(/^\s*sponsored\s*$/i))
 techradar.com,tomsguide.com,pcgamer.com,tomshardware.com,gamesradar.com,livescience.com,space.com,t3.com,whathifi.com,creativebloq.com##li.wdn-listv2-item:has(span.listing__text--sponsorship-disclaimer:has-text(/^\s*Sponsored by /i))
 ! puste miejsce na baner nad stroną
 express.co.uk##div#superbanner
+! --- 3.53 (27.12.2026): strumyk.cv – reklamy kasyna (kafel obok odtwarzacza, menu, stopka) i ozdobne animacje, które bez przerwy zajmowały procesor
+strumyk.cv##a.promo[rel~="sponsored"]
+strumyk.cv##a[href*="/spinbetter"]
+strumyk.cv##header.skh::after:style(animation: none !important)
+strumyk.cv##.live-pill::before:style(animation: none !important)
+strumyk.cv##i:not([class]):style(animation: none !important)
