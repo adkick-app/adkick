@@ -356,3 +356,34 @@ strumyk.cv##a[href*="/spinbetter"]
 strumyk.cv##header.skh::after:style(animation: none !important)
 strumyk.cv##.live-pill::before:style(animation: none !important)
 strumyk.cv##i:not([class]):style(animation: none !important)
+! --- 3.54 (28.12.2026): puste ramki i kafle reklamowe na stronach spoza dotychczasowych przeglądów (własne pomiary 80 stron)
+! grupa PTWP: szare pola „REKLAMA” w artykułach i na stronach głównych (na wnp.pl reguła działa od dawna)
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##.sad
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##.sad-container
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##ptwp-ad-more-info
+! Burda: puste ramki oraz bloki „Redakcja poleca” ze sklepów, podpisane „REKLAMA” (prenumerata pisma bez podpisu zostaje)
+mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl##.bm-ad-placement
+mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl##[id*="-script-wrapper-"]:has(figcaption.isadv_caption)
+! rotator złożony z samych kafli sponsorowanych (kafle już znikały, zostawało puste miejsce)
+murator.pl,muratordom.pl##.section__container:has(a.slot.sponsored):not(:has(a.slot:not(.sponsored)))
+lovekrakow.pl##.layout-top-banner:has(.lk-ad-banner)
+lovekrakow.pl##.layout-header-banner:has(.lk-ad-banner)
+lovekrakow.pl##.lk-ad-banner
+lovekrakow.pl##.lk-section--wrapper:has(.lk-special-section--header-more a:has-text(/^\s*reklama\s*$/i))
+legionisci.com##[id^="ad-"][data-ad-slot]
+legionisci.com##a[rel~="sponsored"][href*="efortuna.pl"]
+legionisci.com##section:has(> div a[rel~="sponsored"][title]):not(:has(article, h1))
+smaker.pl##div[class*="recipe--spacer"]:has(.sponsored--comp)
+ithardware.pl##.mediaexpert-widget-injected
+topagrar.pl##.grid__card:has(.card__egida--promo)
+kopalniawiedzy.pl##div[class*="col-"]:has(> .single-post-wrap .tag-sponsored)
+kopalniawiedzy.pl##.partner-area
+strefainwestorow.pl##[id^="block-si-theme-reklama"]
+biznesradar.pl##.article-card:has(span.adventorial)
+tuwroclaw.com##.card:has(> .box > .adv--local)
+tuwroclaw.com##.c-content__adv
+tuwroclaw.com##.card--news:has(.news-label:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+tvn.pl##[part^="SectionTeaser"]:has(span.Label--info:has-text(/^\s*Materiał promocyjny\s*$/i))
+tvn.pl##[part^="SectionMultiTeaserFeatured"]:has(span.Label--info:has-text(/^\s*Materiał promocyjny\s*$/i))
+! odtwarzacz filmów Burdy: reguła ||12341234.pl^ (3.24) zatrzymywała cały film i zostawało szare pole
+@@||cdn.12341234.pl/player/$third-party

@@ -283,6 +283,9 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   // 3.52: na zajętym komputerze okna cookies zostawały na ekranie 7–10 s; kafle sponsorowane na portalach z innych krajów
   check(/\(qi & 2047\) === 0/.test(rd("cosmetic.js")) && /collect\(roots\[i\]\)/.test(rd("cosmetic.js")), "nowe elementy czekają w kolejce, okna cookies znikają po kilku sekundach (wersja 3.52)");
   if (rd("cosmetic-hosts.json")) { const kosm = rd("cosmetic-hosts.json") + rd("cosmetic-proc.json");
+    // 3.54: własna reguła ||12341234.pl^ zatrzymywała też odtwarzacz filmów na portalach Burdy; puste ramki na stronach spoza wcześniejszych przeglądów
+    check((() => { try { return JSON.parse(rd("rulesets/custom_1.json")).some((r) => r.action.type === "allow" && r.condition.urlFilter === "||cdn.12341234.pl/player/"); } catch (_) { return false; } })(), "filmy na mamotoja.pl, wizaz.pl, elle.pl, party.pl nie wczytują się (wersja 3.54)");
+    check(["ptwp-ad-more-info", "bm-ad-placement", "lk-ad-banner", "sponsored--comp"].every((k) => kosm.includes(k)), "puste ramki na rynekzdrowia.pl, mamotoja.pl, lovekrakow.pl albo smaker.pl wracają (wersja 3.54)");
     check(["sponsor-strip", "footer-card-elements", "roll-ops", "listing__text--sponsorship-disclaimer", "slot-primary"].every((k) => kosm.includes(k)), "kafle reklamowe na corriere.it, tgcom24, lemonde.fr albo techradar.com wracają (wersja 3.52)"); }
   // 3.45: listy innych krajów – wyłączone w manifeście, włączane wg języka przeglądarki, każda z podaną licencją
   { const bg = rd("background.js"), REG = JSON.parse(/const REGIONY = (\[.*\]);/.exec(bg)?.[1] || "[]"), rr = man.declarative_net_request?.rule_resources || [], wyl = rr.filter((r) => r.enabled === false).map((r) => r.id);
