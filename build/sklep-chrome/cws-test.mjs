@@ -23,6 +23,7 @@ const udawany = (o = {}) => {
   const f = async (url, { method, body, headers = {} }) => {
     const u = new URL(url), odp = (j, status = 200) => new Response(JSON.stringify(j), { status });
     log.push(method + " " + u.pathname);
+    if (o.siec?.re.test(u.pathname) && o.siec.razy-- > 0) { if (o.siec.status) return odp({}, o.siec.status); throw new TypeError("fetch failed", { cause: o.siec.cause }); }
     if (u.host === "oauth2.googleapis.com") {
       const [a, b, c] = body.get("assertion").split("."), t = JSON.parse(Buffer.from(b, "base64url"));
       assert.ok(crypto.verify("sha256", Buffer.from(a + "." + b), publicKey, Buffer.from(c, "base64url")), "podpis");
@@ -44,5 +45,15 @@ t = udawany({ wolno: "SUCCEEDED" }); await t.s.wyslij(zip, W); assert.equal(t.lo
 for (const [o, re] of [[{ blad: 1 }, /wgrywanie: 400/], [{ wolno: "FAILED" }, /paczka nieprzyjęta/], [{ wersja: "1.0" }, /inną wersję/]]) { t = udawany(o); await assert.rejects(t.s.wyslij(zip, W), re); assert.ok(!t.log.some((x) => x.endsWith(":publish")), "zgłoszenie mimo błędu"); }
 await assert.rejects(udawany({ stan: "REJECTED" }).s.wyslij(zip, W), /nieprzyjęte/);
 t = udawany(); await t.s.wycofaj(); assert.deepEqual(t.log, ["POST /token", "POST " + P + ":cancelSubmission"]);
+// kłopoty z siecią: bez połączenia ponawia wszystko, po zerwaniu tylko odczyt i logowanie (paczka ani zgłoszenie nie mogą pójść dwa razy)
+const brak = { errors: [{ syscall: "connect", code: "ETIMEDOUT" }, { syscall: "connect", code: "ENETUNREACH" }] }, zerwane = { syscall: "read", code: "ECONNRESET" };
+const ile = (re) => t.log.filter((x) => re.test(x)).length;
+for (const re of [/token/, /:upload/, /:publish/]) { t = udawany({ wersja: W, siec: { re, razy: 2, cause: brak } }); assert.equal(await t.s.wyslij(zip, W), "PENDING_REVIEW"); assert.equal(ile(re), 3); }
+for (const x of [{ cause: zerwane }, { status: 503 }]) {
+  t = udawany({ siec: { re: /:fetchStatus/, razy: 2, ...x } }); await t.s.stan(); assert.equal(ile(/:fetchStatus/), 3);
+  for (const re of [/:upload/, /:publish/]) { t = udawany({ wersja: W, siec: { re, razy: 1, ...x } }); await assert.rejects(t.s.wyslij(zip, W)); assert.equal(ile(re), 1); }
+}
+t = udawany({ siec: { re: /token/, razy: 99, cause: brak } }); await assert.rejects(t.s.stan(), /fetch failed/); assert.equal(ile(/token/), 6);
+t = udawany({ siec: { re: /:fetchStatus/, razy: 99, status: 503 } }); await assert.rejects(t.s.stan(), /stan: 503/);
 assert.throws(() => wczytajKlucz("tajne{"), (e) => !/tajne/.test(e.message)); assert.throws(() => wczytajKlucz("{}")); assert.throws(() => sklep(klucz, "../x"));
 console.log("wysyłka do sklepu Chrome: OK");

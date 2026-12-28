@@ -5,12 +5,17 @@
 // PILNE=1 (tylko ręcznie, przy poważnym błędzie): wycofuje wersję czekającą na sprawdzenie i zgłasza nowszą – kolejka liczy się od nowa.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
 import { pathToFileURL } from "node:url";
 
 export const ID = "gklchdagcngogaafopembnioiheleppg";
 const HOST = "https://chromewebstore.googleapis.com", TOKEN = "https://oauth2.googleapis.com/token", ZAKRES = "https://www.googleapis.com/auth/chromewebstore";
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
 const spij = (ms) => new Promise((r) => setTimeout(r, ms));
+net.setDefaultAutoSelectFamilyAttemptTimeout(5000); // Node daje na połączenie tylko 250 ms na adres: chwilowe opóźnienie sieci = nieudana wysyłka i mail (28.12)
+// Ponawiamy, gdy połączenie w ogóle nie powstało (nic nie dotarło do sklepu); odczyt stanu i logowanie także po zerwaniu i błędzie serwera.
+const PRZERWY = [5, 15, 30, 60, 60].map((s) => s * 1000);
+const bezPolaczenia = (e) => { const l = e?.cause?.errors || [e?.cause]; return l.length > 0 && l.every((x) => /^(connect|getaddrinfo)$/.test(x?.syscall) || x?.code === "UND_ERR_CONNECT_TIMEOUT"); };
 
 export function wczytajKlucz(tekst) {
   let k; try { k = JSON.parse(tekst); } catch (_) { throw new Error("CWS_KLUCZ nie jest plikiem JSON"); } // bez treści klucza w komunikacie
@@ -42,7 +47,22 @@ export function sklep(klucz, wydawca, pobierz = fetch, czekaj = spij) {
   const nazwa = "publishers/" + wydawca + "/items/" + ID;
   let token;
   const zapytaj = async (co, url, opcje) => {
-    const r = await pobierz(url, { ...opcje, signal: AbortSignal.timeout(180000) }), t = await r.text();
+    const bezpieczne = opcje.method === "GET" || url === TOKEN;
+    let r, t;
+    for (let i = 0; ; i++) {
+      let czemu;
+      try {
+        r = await pobierz(url, { ...opcje, signal: AbortSignal.timeout(180000) }); t = await r.text();
+        if (!bezpieczne || (r.status < 500 && r.status !== 429)) break;
+        czemu = r.status;
+      } catch (e) {
+        if (i >= PRZERWY.length || !(bezPolaczenia(e) || (bezpieczne && e instanceof TypeError))) throw e;
+        czemu = e.cause?.code || e.message;
+      }
+      if (i >= PRZERWY.length) break;
+      console.error(co + ": " + czemu + ", ponawiam za " + PRZERWY[i] / 1000 + " s");
+      await czekaj(PRZERWY[i]);
+    }
     if (!r.ok) throw new Error(co + ": " + r.status + " " + t.slice(0, 600));
     return t ? JSON.parse(t) : {};
   };

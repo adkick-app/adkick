@@ -54,7 +54,8 @@ jobs:
         if: steps.t.outputs.dalej == 'tak' || github.event_name == 'workflow_dispatch'
         run: |
           node -e "import('./build/guards.mjs').then(m=>{const w=m.runSklep('wtyczka');console.log('kontrola paczki:',w.length?w:'OK');process.exit(w.length?1:0)})"
-          for i in 1 2; do timeout -k 10 120 node build/ci-test.mjs sklep wtyczka && exit 0; done; exit 1
+          # zawieszony Chrome z poprzedniej próby trzyma port, więc bez zamknięcia go następna próba też pada (28.12)
+          for i in 1 2 3; do timeout -k 10 120 node build/ci-test.mjs sklep wtyczka && exit 0; pkill -9 chrome || true; sleep 3; done; exit 1
       - name: Wysłanie do sklepu
         if: steps.t.outputs.dalej == 'tak' && (github.event_name == 'workflow_run' || inputs.wyslij)
         env:
