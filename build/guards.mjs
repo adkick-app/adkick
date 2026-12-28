@@ -243,6 +243,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   check(/-eq '__SHA_AKT__'/.test(ins) && /if \(-not \$mam\) \{ Invoke-WebRequest "\$Base\/aktualizuj\.ps1"/.test(ins) && !/releases\//.test(akt) && /__REPO__\/releases\/latest\/download\/adkick-firefox\.xpi/.test(strona), "instalator: pobieranie z GitHub Releases bez sumy kontrolnej albo bez zapasu (wersja 3.43)");
   // przycisk do sklepu Mozilli (jedyna droga na telefonie z Androidem), a wersja ze strony zostaje obok
   check(/class="btn" href="https:\/\/addons\.mozilla\.org\/firefox\/addon\/adkick\/">Dodaj do Firefoksa</.test(strona) && /id="ff"/.test(strona) && /getElementById\("firefox"\)/.test(strona), "strona: brak przycisku do sklepu Mozilli albo wersji ze strony");
+  // 28.12.2026: AdKick jest w sklepie Chrome – najprostsza instalacja, instalator zostaje obok
+  check(/class="btn" href="https:\/\/chromewebstore\.google\.com\/detail\/adkick\/gklchdagcngogaafopembnioiheleppg">Dodaj do Chrome</.test(strona) && /id="cmd"/.test(strona), "strona: brak przycisku do sklepu Chrome albo instalatora");
   // 3.51: link do oceny tylko tam, gdzie da się ją wystawić, i nigdy razem z prośbą o wpłatę
   check(/<span id="ocenT" hidden><a href="#" id="ocen"/.test(rd("popup.html")) && /~ #about #ocenT \{ display:none; \}/.test(rd("popup.html")) && /\$\("ocenT"\)\.hidden = !OCENA;/.test(pop), "okienko: link do oceny widoczny bez sklepu albo razem z prośbą o wpłatę (wersja 3.51)");
   // 3.48: 24 języki – każdy ma komplet tekstów z tymi samymi znacznikami, a w okienku i skryptach nie ma napisów wpisanych na stałe

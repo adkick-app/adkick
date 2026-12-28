@@ -3,10 +3,10 @@
 # AdKick
 
 **English:** free, open source add-on for Chrome, Edge and Firefox that blocks ads and trackers and makes pages load faster. It does not collect or send any data.
-The interface, website and installer come in 24 languages and follow the language of your browser and system. **Install: https://adkick-app.github.io/adkick/en/** · Bug reports in English are welcome in Issues.
+The interface, website and installer come in 24 languages and follow the language of your browser and system. **Install: [Chrome Web Store](https://chromewebstore.google.com/detail/adkick/gklchdagcngogaafopembnioiheleppg) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/adkick/) · https://adkick-app.github.io/adkick/en/** · Bug reports in English are welcome in Issues.
 
 Darmowa, otwarta wtyczka do Chrome, Edge i Firefoksa: blokuje reklamy i elementy śledzące na stronach internetowych
-oraz przyspiesza ich wczytywanie. Nie zbiera i nie wysyła żadnych danych. **Instalacja i pliki: strona projektu na GitHub Pages** (link w opisie repozytorium).
+oraz przyspiesza ich wczytywanie. Nie zbiera i nie wysyła żadnych danych. **Instalacja: [sklep Chrome](https://chromewebstore.google.com/detail/adkick/gklchdagcngogaafopembnioiheleppg), [sklep Mozilli](https://addons.mozilla.org/firefox/addon/adkick/) albo [strona projektu](https://adkick-app.github.io/adkick/).**
 
 ## Jak to działa
 - `extension/` – kod wtyczki (Manifest V3).
