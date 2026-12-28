@@ -1,0 +1,62 @@
+# Sklep Chrome: od razu po każdym udanym wydaniu z build.yml (czyli po komplecie testów), ta sama paczka, która powstała w tamtym przebiegu.
+# Kiedy nie wysyła: build/sklep-chrome/cws.mjs (decyzja). Ręcznie: Actions → Run workflow (bez „wyslij” sama próba na ostatnim wydaniu).
+# Klucz: sekret CWS_KLUCZ (konto usługi Google, tylko do sklepu), zmienna CWS_WYDAWCA (numer wydawcy). Bez nich nic nie robi.
+name: Sklep Chrome
+on:
+  workflow_run:
+    workflows: ["Budowa i publikacja"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      wyslij: { description: "Wysłać do sklepu (bez tego tylko próba)", type: boolean, default: false }
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: sklep-chrome, cancel-in-progress: false }
+jobs:
+  wyslij:
+    name: Sprawdzenie i wysłanie
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PRZEBIEG: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Paczka z udanego wydania
+        id: p
+        run: |
+          set -euo pipefail
+          [ -n "$PRZEBIEG" ] || PRZEBIEG=$(gh run list --workflow build.yml --branch main --status success -L 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$PRZEBIEG" -n sklep-chrome -D paczka
+          mkdir wtyczka && unzip -q paczka/adkick-sklep-chrome.zip -d wtyczka
+          VER=$(jq -r .version wtyczka/manifest.json); [[ "$VER" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || { echo "zła wersja"; exit 1; }
+          echo "przebieg $PRZEBIEG, wersja $VER"; echo "ver=$VER" >> "$GITHUB_OUTPUT"
+      - run: node build/sklep-chrome/cws-test.mjs
+      - name: Czy wysłać
+        id: t
+        env:
+          CWS_KLUCZ: ${{ secrets.CWS_KLUCZ }}
+          CWS_WYDAWCA: ${{ vars.CWS_WYDAWCA }}
+          VER: ${{ steps.p.outputs.ver }}
+        run: |
+          if [ -z "$CWS_KLUCZ" ] || [ -z "$CWS_WYDAWCA" ]; then echo "::warning::Brak klucza do sklepu Chrome – nie wysyłam"; ODP=nie; else ODP=$(node build/sklep-chrome/cws.mjs czas "$VER"); fi
+          echo "wysłać: $ODP"; echo "dalej=$ODP" >> "$GITHUB_OUTPUT"
+      - name: Czy paczka działa w Chrome
+        if: steps.t.outputs.dalej == 'tak' || github.event_name == 'workflow_dispatch'
+        run: |
+          node -e "import('./build/guards.mjs').then(m=>{const w=m.runSklep('wtyczka');console.log('kontrola paczki:',w.length?w:'OK');process.exit(w.length?1:0)})"
+          for i in 1 2; do timeout -k 10 120 node build/ci-test.mjs sklep wtyczka && exit 0; done; exit 1
+      - name: Wysłanie do sklepu
+        if: steps.t.outputs.dalej == 'tak' && (github.event_name == 'workflow_run' || inputs.wyslij)
+        env:
+          CWS_KLUCZ: ${{ secrets.CWS_KLUCZ }}
+          CWS_WYDAWCA: ${{ vars.CWS_WYDAWCA }}
+          VER: ${{ steps.p.outputs.ver }}
+        run: node build/sklep-chrome/cws.mjs wyslij paczka/adkick-sklep-chrome.zip "$VER"

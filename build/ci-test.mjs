@@ -1287,9 +1287,35 @@ async function ffGate(dir, part = "") {
   return fails;
 }
 
+// Wersja do sklepu Chrome tuż przed wysłaniem: czy się wczytuje, blokuje i ma działające okienko (pełne testy przeszła zwykła wersja, z której powstała)
+async function sklepTest(dir) {
+  const { proc, ws } = await launch(9371), c = await connect(ws), zle = [];
+  try {
+    const id = await loadExt(c, dir), s = await swSession(c, id);
+    if (!s) return ["brak procesu w tle"];
+    const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.filter((r) => r.enabled).map((r) => r.id);
+    let i = null;
+    for (let n = 0; n < 25; n++) {
+      i = await evalIn(c, s, `(async()=>{const d=chrome.declarativeNetRequest;const b=async(url,type)=>(await d.testMatchOutcome({url,type,initiator:"https://example.com"})).matchedRules.length;return {on:await d.getEnabledRulesets(),regex:(await d.getDynamicRules()).length,rek:await b("https://securepubads.g.doubleclick.net/tag/js/gpt.js","script"),zwykla:await b("https://example.org/app.js","script")}})()`).catch(() => null);
+      if (i && i.regex) break;
+      await sleep(1000);
+    }
+    console.log("sklep:", JSON.stringify(i && { zestawy: i.on.length + "/" + want.length, regex: i.regex, reklama: i.rek, zwykla: i.zwykla }));
+    if (!i || !want.every((x) => i.on.includes(x)) || !i.regex) zle.push("reguły nie są włączone");
+    else if (!i.rek || i.zwykla) zle.push("nie blokuje reklam albo blokuje zwykłe skrypty");
+    const p = await openPage(c, "chrome-extension://" + id + "/popup.html", 2000);
+    const o = await evalIn(c, p.sessionId, `({n:document.getElementById("n")?.textContent,t:document.body.innerText.length,f:document.getElementById("hFilters")?.textContent})`);
+    console.log("okienko:", JSON.stringify(o));
+    if (!(o.t > 100) || !o.f || o.f === "–") zle.push("okienko nie działa");
+    await p.done();
+  } finally { c.close(); proc.kill(); }
+  return zle;
+}
+
 const [mode, ...args] = process.argv.slice(2);
 if (/^(ff)?gate$/.test(mode) && args[1] && !["podstawy", "plynnosc", "wizyta", "uspiony", "youtube"].includes(args[1])) { console.log("nieznana część testów: " + args[1]); process.exit(2); }
 if (mode === "gate") await gate(args[0], args[1]);
+else if (mode === "sklep") { const f = await sklepTest(args[0]); if (f.length) { console.log("::error::Wersja do sklepu Chrome NIEUDANA: " + f.join(" | ")); process.exit(1); } console.log("Wersja do sklepu Chrome: OK"); process.exit(0); }
 else if (mode === "ffgate") { // bramka Firefoksa: ADK_BROWSER=firefox node ci-test.mjs ffgate <ext>
   const f = await ffGate(args[0], args[1]);
   if (f.length) { console.log("::error::Testy Firefoksa NIEUDANE: " + f.join(" | ")); process.exit(1); }

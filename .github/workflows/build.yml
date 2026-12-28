@@ -303,7 +303,7 @@ jobs:
           touch site/.nojekyll
           ls -la site
 
-      - name: Paczka do sklepu Chrome (do ręcznego wysłania; błąd nie zatrzymuje zwykłego wydania)
+      - name: Paczka do sklepu Chrome (wysyła ją sklep-chrome.yml; błąd nie zatrzymuje zwykłego wydania)
         id: sklepchrome
         continue-on-error: true
         run: |
