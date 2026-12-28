@@ -122,8 +122,8 @@ komputerswiat.pl,businessinsider.com.pl,onet.pl##flat-ad-wrapper:not(:has(a[href
 ofeminin.pl##.gridItem:has(> a.isSponsored)
 ofeminin.pl##.twoColumnsItem:has(> a.isSponsored)
 ! ZPR Media (se.pl, Poradnik Zdrowie, Eska, Murator …)
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##.element.item-sp
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##a.slot:has(:has-text(/^\s*Materiał sponsorowany\s*$/i))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##.element.item-sp
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##a.slot:has(:has-text(/^\s*Materiał sponsorowany\s*$/i))
 ! INFOR (Gazeta Prawna, Infor, Forsal)
 gazetaprawna.pl,infor.pl,forsal.pl##article:has(:has-text(/^\s*Artykuł sponsorowany\s*$/i))
 ! Agora – układ artykułów premium (sport.pl, gazeta.pl): kolumny i kafle tylko z etykietą REKLAMA
@@ -272,7 +272,7 @@ wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,h
 wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.hp-locale__main__item:has(.index--tag-business)
 wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##article.tile:has(.tile__signature--partner-name:has-text(/^\s*(reklama\s.+|oferty avanti24)\s*$/i))
 wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##li.entry:has(.business_label:has-text(/^\s*MATERIAŁ PROMOCYJNY\s*$/i))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##a.slot.sponsored
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##a.slot.sponsored
 rp.pl##[data-gtm-placement^="type:sale"]
 gazetaprawna.pl,infor.pl,forsal.pl##article:has(div.uppercase:has-text(/^\s*Artykuł (sponsorowany|partnerski)\s*$/i))
 ! --- 3.36: money.pl – promowane oferty finansowe na stronie głównej (ramka direct.money.pl/promoted-offers)
@@ -281,11 +281,11 @@ money.pl##iframe[src*="/promoted-offers"]
 ! --- 3.36: puste ramki, w których napis „REKLAMA” dodaje sam CSS strony (szukanie po tekście ich nie widzi)
 onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##ad-default.ods-ads__ph
 onet.pl,komputerswiat.pl,businessinsider.com.pl,przegladsportowy.pl,fakt.pl,auto-swiat.pl,medonet.pl,noizz.pl,plejada.pl,ofeminin.pl,newsweek.pl,forbes.pl##.ods-g-cspan-8:has(> ad-default):not(:has(> :not(ad-default)))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_top_"]:not(:has(p, h2, h3, article))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_side_"]:not(:has(p, h2, h3, article))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##[class^="zpr_inside_"]:not(:has(p, h2, h3, article))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##section:has(> #hook_box_topboard):not(:has(p, h2, h3, article))
-se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl##section:has(> .zpr_combo):not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##[class^="zpr_top_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##[class^="zpr_side_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##[class^="zpr_inside_"]:not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##section:has(> #hook_box_topboard):not(:has(p, h2, h3, article))
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##section:has(> .zpr_combo):not(:has(p, h2, h3, article))
 ! --- 3.38 (23.12.2026, własne pomiary 50 polskich stron): kafle z etykietą reklamową, które jeszcze zostawały
 ! interia.pl: czarne okienko "Reklama" w kaflu z filmem – na czas reklamy widać zdjęcie kafla, film działa po kliknięciu
 interia.pl##.video-tile-anchor > .video-container:has(.video-js.vjs-ad):style(opacity: 0 !important)
@@ -358,14 +358,14 @@ strumyk.cv##.live-pill::before:style(animation: none !important)
 strumyk.cv##i:not([class]):style(animation: none !important)
 ! --- 3.54 (28.12.2026): puste ramki i kafle reklamowe na stronach spoza dotychczasowych przeglądów (własne pomiary 80 stron)
 ! grupa PTWP: szare pola „REKLAMA” w artykułach i na stronach głównych (na wnp.pl reguła działa od dawna)
-wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##.sad
-wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##.sad-container
-wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl##ptwp-ad-more-info
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl,pulshr.pl##.sad
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl,pulshr.pl##.sad-container
+wnp.pl,portalsamorzadowy.pl,rynekzdrowia.pl,farmer.pl,propertynews.pl,portalspozywczy.pl,dlahandlu.pl,infodent24.pl,rynekaptek.pl,rynekseniora.pl,housemarket.pl,sadyogrody.pl,pulshr.pl##ptwp-ad-more-info
 ! Burda: puste ramki oraz bloki „Redakcja poleca” ze sklepów, podpisane „REKLAMA” (prenumerata pisma bez podpisu zostaje)
-mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl##.bm-ad-placement
-mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl##[id*="-script-wrapper-"]:has(figcaption.isadv_caption)
+mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl,mojegotowanie.pl##.bm-ad-placement
+mamotoja.pl,wizaz.pl,national-geographic.pl,kobieta.pl,elle.pl,glamour.pl,party.pl,viva.pl,polki.pl,story.pl,mojpieknyogrod.pl,mojegotowanie.pl##[id*="-script-wrapper-"]:has(figcaption.isadv_caption)
 ! rotator złożony z samych kafli sponsorowanych (kafle już znikały, zostawało puste miejsce)
-murator.pl,muratordom.pl##.section__container:has(a.slot.sponsored):not(:has(a.slot:not(.sponsored)))
+murator.pl,muratordom.pl,urzadzamy.pl##.section__container:has(a.slot.sponsored):not(:has(a.slot:not(.sponsored)))
 lovekrakow.pl##.layout-top-banner:has(.lk-ad-banner)
 lovekrakow.pl##.layout-header-banner:has(.lk-ad-banner)
 lovekrakow.pl##.lk-ad-banner
@@ -375,7 +375,7 @@ legionisci.com##a[rel~="sponsored"][href*="efortuna.pl"]
 legionisci.com##section:has(> div a[rel~="sponsored"][title]):not(:has(article, h1))
 smaker.pl##div[class*="recipe--spacer"]:has(.sponsored--comp)
 ithardware.pl##.mediaexpert-widget-injected
-topagrar.pl##.grid__card:has(.card__egida--promo)
+topagrar.pl,tygodnik-rolniczy.pl##.grid__card:has(.card__egida--promo)
 kopalniawiedzy.pl##div[class*="col-"]:has(> .single-post-wrap .tag-sponsored)
 kopalniawiedzy.pl##.partner-area
 strefainwestorow.pl##[id^="block-si-theme-reklama"]
@@ -387,3 +387,61 @@ tvn.pl##[part^="SectionTeaser"]:has(span.Label--info:has-text(/^\s*Materiał pro
 tvn.pl##[part^="SectionMultiTeaserFeatured"]:has(span.Label--info:has-text(/^\s*Materiał promocyjny\s*$/i))
 ! odtwarzacz filmów Burdy: reguła ||12341234.pl^ (3.24) zatrzymywała cały film i zostawało szare pole
 @@||cdn.12341234.pl/player/$third-party
+! --- 3.55 (28.12.2026): drugi przegląd, ok. 110 kolejnych polskich stron (lokalne, branżowe, sportowe, kulinarne)
+! system wspólny dla części portali lokalnych: banery, puste pola „REKLAMA / KONIEC REKLAMY” i reklama na cały ekran przed wejściem
+lca.pl,ddtorun.pl,walbrzych24.com##.container.billboard
+lca.pl,ddtorun.pl,walbrzych24.com##.news-slot-center:has(.ad-mark)
+lca.pl,ddtorun.pl,walbrzych24.com##.baner
+lca.pl,ddtorun.pl,walbrzych24.com##.banner[data-id]
+walbrzych24.com##div[class*="border-b-2"]:has(div.line-clamp-1:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+! system 4media (dziennikwschodni.pl i inne portale lokalne)
+##[data-ciid]:has(> small.tipad_tag)
+dziennikwschodni.pl##div[class*="col-"]:has(> a > small.sponsored-label)
+! ramka podpisana przez samą stronę jako reklama
+##aside[aria-label="Reklama"]
+defence24.pl,cyberdefence24.pl##section.ad-banner
+defence24.pl,cyberdefence24.pl##.tile:has(.tile__sponsored)
+defence24.pl,cyberdefence24.pl##a[rel~="sponsored"]:has(> figure.image-with-caption)
+24opole.pl##.acl_bd:has(span:has-text(/^\s*reklama\s*$/i))
+agropolska.pl##.header-adverts-section
+tygodnik-rolniczy.pl##.grid__card--custom_banner
+tygodnik-rolniczy.pl##.grid--ad
+bieganie.pl##.pt-ad
+bielsko.biala.pl##.cukierek_container
+cenyrolnicze.pl##.reklama-pc
+cgm.pl##section.adv.wysiwyg
+domowe-wypieki.pl##[id^="position-recipe-adv"]
+extradom.pl##.details__table--ad
+extradom.pl##.alnor__banner
+extradom.pl##.baner--link
+gorzowianin.com##.hd-ad
+gorzowianin.com##.ar-ad
+imagazine.pl##.ad
+infostrow.pl###banner-top
+infostrow.pl###blix-viewer-widget
+kkslech.com##.widget_text:has(> h2.widget-title:has-text(/^\s*Reklama\s*$/i))
+metropoliabydgoska.pl##.mt-banner
+mgsm.pl###AdBanner300x250
+mgsm.pl###ceneopromo
+mojpieknyogrod.pl##div[class*="col-"]:has(> .item-category:has-text(/^\s*Promocja\s*$/i))
+olsztyn.com.pl##.empty-ad-slot
+ringpolska.pl##.bannergroup
+ringpolska.pl##.sppb-addon-text-block:has(> .sppb-addon-content:has-text(/^\s*REKLAMA\s*$/i))
+rynekinfrastruktury.pl##a.budimex-banner
+rzeszow-news.pl##.td_module_wrap:has(a[href*="/author/artykul-sponsorowany"])
+scigacz.pl###main-ad-wrap
+silesion.pl##.sil-side-box:has(.sil-side-ad)
+slazag.pl##.jsRender:has(> .campaign-wrapper)
+speedwaynews.pl##.ads-slider
+tarnow.net.pl##[class*="sec_"][class*="_adv"]
+thinkapple.pl###post-banner-ad
+transport-publiczny.pl,rynek-kolejowy.pl,rynekinfrastruktury.pl###anchor-ad-container
+wgospodarce.pl##.ad__billboard
+wgospodarce.pl##.ad__intext-player
+wgospodarce.pl##.tile:has(.js-author-name:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+wrc.net.pl##[id^="ads_"].wrc-slot
+wrc.net.pl##.wrc-iparts-ad
+slazag.pl##.banner_top
+kkslech.com##.entry-content > center:has-text(/^\s*Reklama\b/i)
+wrc.net.pl##a[rel~="sponsored"][href*="iparts.pl"]
+wgospodarce.pl##li.list__item:has(.meta__item--author:has-text(/^\s*Artykuł sponsorowany\s*$/i))
