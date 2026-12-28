@@ -113,24 +113,8 @@ function speedUp() {
     scanF();
   }
 
-  // 4) Filmy uruchamiane automatycznie (autoplay) startują wyciszone; dźwięk włączasz sam.
-  //    Film uruchomiony Twoim kliknięciem gra normalnie. Skrypt strony nie może go odciszyć bez Twojej akcji.
-  const userActive = () => !!(navigator.userActivation && navigator.userActivation.isActive);
-  const userUnmuted = new WeakSet();
-  document.addEventListener("play", (e) => {
-    const v = e.target;
-    if (v.tagName !== "VIDEO" || v.muted || userUnmuted.has(v) || userActive()) return;
-    v.__ytxSelf = true;
-    v.muted = true;
-  }, true);
-  document.addEventListener("volumechange", (e) => {
-    const v = e.target;
-    if (v.tagName !== "VIDEO") return;
-    if (v.__ytxSelf) { v.__ytxSelf = false; return; }
-    if (v.muted) return;
-    if (userActive()) userUnmuted.add(v); // odciszyłeś Ty
-    else if (!userUnmuted.has(v) && !v.paused) { v.__ytxSelf = true; v.muted = true; } // odciszył skrypt strony
-  }, true);
+  // 4) Do 3.55 filmy uruchamiane przez stronę były tu wyciszane. Usunięte w 3.56 (zgłoszenie: „filmy na wp.pl startują bez dźwięku”):
+  //    o tym, czy film może sam grać z dźwiękiem, decyduje przeglądarka.
 
   // 5) Reklama przed filmem w odtwarzaczach portali (wp.pl/money.pl): pomiń ją automatycznie
   //    i nie pozwól, by klik trafił w reklamę (otwiera stronę reklamodawcy).
@@ -140,6 +124,8 @@ function speedUp() {
     const PL = ".wp-player,wpp-sticky,[class*='player' i]";
     const SKIP = /^\s*(pomi[ńn]( reklam[ęe])?|skip( ad)?s?)(\s*[›>»]+)?\s*$/i;
     const PROMO = /reklama do \d+\s*sek|mo[żz]esz pomin|pomi[ńn]\s+reklam|skip ad/i;
+    // przewijanie reklamy po cichu; po niej dźwięk wraca do poprzedniego stanu (do 3.55 film w tym samym odtwarzaczu zostawał wyciszony)
+    const przewin = (v) => { if (!v.__ff) v.__adkM = v.muted; v.__ff = 1; v.muted = true; v.playbackRate = 16; };
     const inAd = (pl) => {
       if (pl.querySelector("video") === null) return false; // najpierw tani test, dopiero potem tekst
       const t = pl.innerText || "";
@@ -156,14 +142,14 @@ function speedUp() {
     setInterval(() => {
       if (document.hidden || !document.querySelector("video")) return;
       document.querySelectorAll(PL).forEach((pl) => {
-        if (!pl.classList.contains("ytx-ad") && ![...pl.querySelectorAll("video")].some((v) => !v.paused)) return;
-        if (!inAd(pl)) { pl.classList.remove("ytx-ad"); pl.querySelectorAll("video").forEach((v) => { if (v.__ff) { v.__ff = 0; v.playbackRate = 1; } v.__sk = 0; }); return; }
+        if (!pl.classList.contains("ytx-ad") && ![...pl.querySelectorAll("video")].some((v) => !v.paused || v.__ff)) return;
+        if (!inAd(pl)) { pl.classList.remove("ytx-ad"); pl.querySelectorAll("video").forEach((v) => { if (v.__ff) { v.__ff = 0; v.playbackRate = 1; v.muted = v.__adkM; } v.__sk = 0; }); return; }
         pl.classList.add("ytx-ad");
         const btn = [...pl.querySelectorAll("button,[role=button],div,span,a")].find((b) => b.children.length < 3 && SKIP.test(b.textContent || "") && b.getClientRects().length);
         if (btn) { btn.click(); return; }
         pl.querySelectorAll("video").forEach((v) => {
           if (v.duration > 0 && v.duration < 150 && isFinite(v.duration)) {
-            v.muted = true; v.__ff = 1; v.playbackRate = 16;
+            przewin(v);
             if (v.readyState >= 1 && !v.__sk) { v.__sk = 1; try { v.currentTime = Math.max(0, v.duration - 0.4); } catch (e) {} }
           }
         });
@@ -173,7 +159,7 @@ function speedUp() {
     document.addEventListener("loadedmetadata", (e) => {
       const v = e.target;
       if (v.tagName !== "VIDEO" || !v.closest(PL) || !(v.duration > 0 && v.duration <= 45)) return;
-      setTimeout(() => { const pl = v.closest(PL); if (pl && inAd(pl)) { v.muted = true; v.__ff = 1; v.playbackRate = 16; } }, 30);
+      setTimeout(() => { const pl = v.closest(PL); if (pl && inAd(pl)) przewin(v); }, 30);
     }, true);
   })();
 

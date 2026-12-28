@@ -2,6 +2,7 @@
 // Klucz konta usługi (CWS_KLUCZ, plik JSON z Google Cloud) jest tylko w sekretach repozytorium, numer wydawcy w zmiennej CWS_WYDAWCA.
 //  node cws.mjs czas <wersja>            czy wysłać teraz: tak | nie
 //  node cws.mjs wyslij <paczka.zip> <wersja>   wgrywa paczkę i zgłasza ją do sprawdzenia
+// PILNE=1 (tylko ręcznie, przy poważnym błędzie): wycofuje wersję czekającą na sprawdzenie i zgłasza nowszą – kolejka liczy się od nowa.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -25,11 +26,11 @@ export function podpis(k, teraz = Date.now()) {
 // albo w sklepie jest już ta wersja. Po odrzuceniu niczego nie dosyłamy, dopóki człowiek nie sprawdzi powodu.
 const nowsza = (a, b) => { const x = a.split(".").map(Number), y = (b || "0").split(".").map(Number); for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const wersjaZ = (s) => s?.distributionChannels?.map((d) => d.crxVersion).filter(Boolean).reduce((a, b) => (nowsza(b, a) ? b : a), "0");
-export function decyzja(st, wersja) {
+export function decyzja(st, wersja, pilne = false) {
   if (st.takenDown) return ["", "Google zdjął AdKick ze sklepu"];
   if (st.warned) return ["", "Google ostrzega o naruszeniu zasad sklepu"];
   const z = st.submittedItemRevisionStatus?.state;
-  if (z === "PENDING_REVIEW") return ["nie", "Google jeszcze sprawdza poprzednią wersję"];
+  if (z === "PENDING_REVIEW" && !pilne) return ["nie", "Google jeszcze sprawdza poprzednią wersję"];
   if (z === "REJECTED") return ["", "Google odrzucił ostatnią wersję"];
   if (z === "STAGED") return ["", "zatwierdzona wersja czeka na ręczną publikację w panelu"];
   if (!st.publishedItemRevisionStatus && !z) return ["", "AdKick nie jest opublikowany w sklepie"];
@@ -52,6 +53,7 @@ export function sklep(klucz, wydawca, pobierz = fetch, czekaj = spij) {
   const stan = () => api("stan", "GET", HOST + "/v2/" + nazwa + ":fetchStatus");
   return {
     stan,
+    wycofaj: () => api("wycofanie", "POST", HOST + "/v2/" + nazwa + ":cancelSubmission", "{}", "application/json"),
     async wyslij(zip, wersja) {
       const w = await api("wgrywanie", "POST", HOST + "/upload/v2/" + nazwa + ":upload", zip, "application/zip");
       let s = w.uploadState;
@@ -72,9 +74,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const s = sklep(wczytajKlucz(process.env.CWS_KLUCZ), process.env.CWS_WYDAWCA);
   const st = await s.stan();
   console.error("w sklepie:", wersjaZ(st.publishedItemRevisionStatus), st.publishedItemRevisionStatus?.state || "-", "| zgłoszona:", st.submittedItemRevisionStatus?.state || "brak");
-  const [odp, czemu] = decyzja(st, wersja);
+  const [odp, czemu] = decyzja(st, wersja, process.env.PILNE === "1");
   if (!odp) throw new Error(czemu); // czerwony przebieg = mail do właściciela
   console.error(czemu);
   if (co === "czas") console.log(odp);
-  else if (odp === "tak") console.log("wysłano", wersja, "stan:", await s.wyslij(fs.readFileSync(a), wersja));
+  else if (odp === "tak") {
+    if (st.submittedItemRevisionStatus?.state === "PENDING_REVIEW") { await s.wycofaj(); console.error("wycofano wersję czekającą na sprawdzenie"); }
+    console.log("wysłano", wersja, "stan:", await s.wyslij(fs.readFileSync(a), wersja));
+  }
 }

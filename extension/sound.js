@@ -18,7 +18,13 @@
 // Drugi powód: kliknięcie w odtwarzacz (następny film, przewinięcie) liczyło się jako Twoja decyzja o wyciszeniu – teraz tylko głośnik,
 // suwak i klawisze głośności.
 // Wyłączanie: localStorage.ytx_off = "sound".
+// 3.56: wersja ze sklepu Chrome też to ma, ale tylko cofa wyciszenie (PELNA = false): nie rusza suwaka głośności, a film wyciszony przez
+// Ciebie zostaje wyciszony także przy następnych. Do 3.55 pliku tam nie było, więc po przewiniętej reklamie YouTube grał cicho.
 (() => {
+//#POZA-SKLEPEM
+  const PELNA = true;
+//#KONIEC
+//#SKLEP:   const PELNA = false;
   const MARK = Symbol.for("ytx.sound");
   if (window[MARK]) return;
   const embed = /^\/embed\//.test(location.pathname);
@@ -28,7 +34,7 @@
 
   const now = () => performance.now();
   // Zapamiętana głośność odtwarzacza (YouTube czyta ją przy tworzeniu odtwarzacza): 100%, bez wyciszenia
-  try {
+  if (PELNA) try {
     const t = Date.now(), data = JSON.stringify({ volume: 100, muted: false });
     localStorage.setItem("yt-player-volume", JSON.stringify({ data, expiration: t + 30 * 864e5, creation: t }));
     sessionStorage.setItem("yt-player-volume", JSON.stringify({ data, creation: t }));
@@ -70,6 +76,8 @@
 
   const SHORTS = "/shorts"; // wartość kept wspólna dla wszystkich rolek
   let kept = null;     // film, w którym sam ustawiłeś głośność/wyciszenie
+  const CISZA = "ytx_cisza"; // wersja ze sklepu: Twoje wyciszenie obowiązuje, dopóki sam nie włączysz dźwięku
+  if (!PELNA) try { if (localStorage.getItem(CISZA)) kept = CISZA; } catch (_) {}
   let waiting = false; // przeglądarka zablokowała dźwięk bez kliknięcia – czekamy na Twój gest
   // Czy przeglądarka pozwala grać z dźwiękiem: było już jakiekolwiek kliknięcie/klawisz na stronie albo sama tak mówi (Firefox)
   const wolno = (v) => { try { if (navigator.userActivation && navigator.userActivation.hasBeenActive) return true; return !!navigator.getAutoplayPolicy && navigator.getAutoplayPolicy(v) === "allowed"; } catch (_) { return false; } };
@@ -79,12 +87,13 @@
     if (waiting && wolno(v)) waiting = false;
     if (ad(p) || waiting) return;
     const id = shorts() ? SHORTS : vid(p) || location.href;
-    if (kept !== null) { if (kept === id) return; kept = null; }
+    if (kept !== null) { if (!PELNA || kept === id) return; kept = null; }
     let m, vol;
     try { m = p.isMuted(); vol = p.getVolume(); } catch (_) { return; }
-    if (!m && vol >= 100 && !v.muted) return;
+    const cicho = PELNA && vol < 100;
+    if (!m && !cicho && !v.muted) return;
     const was = !v.paused && !wolno(v), at = now();
-    try { if (m || v.muted) p.unMute(); if (vol < 100) p.setVolume(100); } catch (_) { return; }
+    try { if (m || v.muted) p.unMute(); if (cicho) p.setVolume(100); } catch (_) { return; }
     if (v.muted) v.muted = false;
     performance.mark("yt-sound " + why);
     if (was) setTimeout(() => {
@@ -117,8 +126,9 @@
     if (!p || ad(p)) return;
     if (userNow()) { // Twoja decyzja – do końca tego filmu
       let low = false;
-      try { low = p.isMuted() || p.getVolume() < 100; } catch (_) {}
+      try { low = p.isMuted() || (PELNA && p.getVolume() < 100); } catch (_) {}
       kept = low ? (shorts() ? SHORTS : vid(p) || location.href) : null;
+      if (!PELNA) try { if (low) localStorage.setItem(CISZA, "1"); else localStorage.removeItem(CISZA); } catch (_) {}
       return;
     }
     if (!e.target.paused) loud(p, e.target, "volumechange");

@@ -594,7 +594,7 @@ const konfiguruj = (powod) => (konfQ = konfQ.then(() => setup(powod)).catch(() =
 
 // Karty YouTube otwarte PRZED wczytaniem/aktualizacją wtyczki nie mają jej skryptów (Chrome dodaje je tylko
 // nowo ładowanym stronom) – wstrzykujemy je od razu, żeby reklamy nie przechodziły do odświeżenia karty.
-const YT_PLIKI = ["yt-rules.js", "inject.js"];
+const YT_PLIKI = ["yt-rules.js", "inject.js", "sound.js"];
 //#POZA-SKLEPEM
 YT_PLIKI.unshift("quality.js");
 //#KONIEC

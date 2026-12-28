@@ -229,6 +229,9 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   check(!/flx\\\/warn/.test(rd("links.js").replace(/\/\/.*$/gm, "")), "links.js omija ostrzeżenie Facebooka o niebezpiecznym adresie (wersja 3.36)");
   // 3.37: filmy nie wyciszają się same (ponowne wczytanie filmu to nie blokada dźwięku), a portale nie wczytują ExtendedCss dla prostych reguł
   check(/hasBeenActive/.test(snd) && /loadAt > at - 100/.test(snd) && /naGlosie\(e\.target\)/.test(snd), "sound.js: od drugiego filmu YouTube gra wyciszony (wersja 3.37)");
+  // 3.56: AdKick wycisza tylko reklamę, którą przewija, i zawsze przywraca dźwięk
+  check(!/userUnmuted|__ytxSelf/.test(rd("speed.js")) && (rd("speed.js").match(/\.muted = true/g) || []).length === 1 && /v\.muted = v\.__adkM/.test(rd("speed.js")), "speed.js: filmy na portalach bez dźwięku (wersja 3.56)");
+  check(!/\.muted = true/.test(rd("content.js")) || (scs && scs.world === "MAIN" && scs.matches.includes("*://www.youtube.com/*") && /p\.unMute\(\)/.test(snd)), "content.js wycisza reklamę, a sound.js nie przywraca dźwięku – YouTube gra cicho (wersja 3.56)");
   check(/if \(ext\.length\) injectProc/.test(rd("background.js")) && /createTreeWalker\(el, 4\)/.test(rd("cosmetic.js")), "reguły po napisie znowu przeglądają każdy element strony – gazeta.pl wczytywała się 5 razy dłużej (wersja 3.37)");
   // 3.39: dobrowolne wpłaty – adres nie może się zmienić po cichu (ani w okienku, ani na stronie), nic nie jest pobierane z serwisu
   // wpłat, a prośba pokazuje się dopiero po 3 dniach i po zamknięciu milknie na co najmniej 7 dni
@@ -321,7 +324,7 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
 
 // Wersja do sklepu Chrome (3.50): bez funkcji spoza jednego celu, bez samoaktualizacji i zbędnych uprawnień. Zwykli strażnicy też działają –
 // pomijamy tylko te, które pilnują wyciętych funkcji.
-const WYCIETE = /quality\.js|sound\.js|usypianie kart|karty zasypiają|jakość zmieniana|telefon: strona mobilna bez wyboru jakości|nie wczytuje sama nowej wersji|stary proces w tle nie odświeży|za rzadko sprawdza, czy aktualizator|wstępnego wczytywania|wyłączników funkcji dodatkowych|wyłączniki funkcji dodatkowych|przeładowanie wtyczki bez zapisu chwili/;
+const WYCIETE = /quality\.js|sound\.js: filmy YouTube mają startować|usypianie kart|karty zasypiają|jakość zmieniana|telefon: strona mobilna bez wyboru jakości|nie wczytuje sama nowej wersji|stary proces w tle nie odświeży|za rzadko sprawdza, czy aktualizator|wstępnego wczytywania|wyłączników funkcji dodatkowych|wyłączniki funkcji dodatkowych|przeładowanie wtyczki bez zapisu chwili/;
 export function runSklep(dir) {
   const w = runGuards(dir).filter((x) => !WYCIETE.test(x)), rd = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch (_) { return ""; } }, check = (ok, co) => { if (!ok) w.push("sklep Chrome: " + co); };
   const pliki = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).replace(/\\/g, "/")).filter((f) => !/^_metadata/.test(f) && fs.statSync(path.join(dir, f)).isFile()), m = JSON.parse(rd("manifest.json")), kod = pliki.filter((f) => /^[^/]+\.js$/.test(f)).map(rd).join("\n").replace(/(^|\s)\/\/ .*$/gm, "");
@@ -329,6 +332,7 @@ export function runSklep(dir) {
   check(m.permissions.join() === "declarativeNetRequest,scripting,storage,activeTab,alarms" && !m.update_url, "zbędne uprawnienie: " + m.permissions);
   check(!/runtime\.reload\(|tabs\.discard|checkUpdate|sleepTabs|speculationrules"?;|quality\.js|#POZA-SKLEPEM|\bnew Function\(|[^\w.]eval\(/.test(kod), "zostały wycięte funkcje albo kod z tekstu");
   check(/const ZE_SKLEPU = true;/.test(rd("popup.js")) && !/data-feat="(ytq|ytsound|prefetch)"|id="sleep"/.test(rd("popup.html")), "okienko pokazuje wycięte funkcje");
+  check(m.content_scripts.some((c) => c.js?.includes("sound.js") && c.world === "MAIN" && c.matches.join() === "*://www.youtube.com/*") && /const PELNA = false;/.test(rd("sound.js")) && !/const PELNA = true/.test(rd("sound.js")), "YouTube zostaje wyciszony po przewiniętej reklamie albo wtyczka ustawia głośność (wersja 3.56)");
   check(m.content_scripts.every((c) => [...(c.js || []), ...(c.css || [])].every((f) => pliki.includes(f))) && m.declarative_net_request.rule_resources.every((r) => pliki.includes(r.path.replace(/^\//, ""))), "manifest wskazuje brakujący plik");
   return w;
 }

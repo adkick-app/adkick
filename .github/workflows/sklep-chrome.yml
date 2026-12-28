@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       wyslij: { description: "Wysłać do sklepu (bez tego tylko próba)", type: boolean, default: false }
+      pilne: { description: "Pilne: wycofać wersję, którą Google jeszcze sprawdza", type: boolean, default: false }
 permissions:
   contents: read
   actions: read
@@ -24,6 +25,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PRZEBIEG: ${{ github.event.workflow_run.id }}
+      PILNE: ${{ inputs.pilne && '1' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }

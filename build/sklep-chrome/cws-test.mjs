@@ -13,6 +13,8 @@ assert.equal(d({ publishedItemRevisionStatus: pub, submittedItemRevisionStatus: 
 assert.equal(d({ publishedItemRevisionStatus: wer(W) }), "nie");
 assert.equal(d({ publishedItemRevisionStatus: wer("3.55.26363.1000") }), "nie"); // liczby, nie napisy: 1000 > 100
 assert.equal(d({ publishedItemRevisionStatus: pub, submittedItemRevisionStatus: wer("3.54.1.1", "PENDING_REVIEW") }), "nie");
+assert.equal(decyzja({ publishedItemRevisionStatus: pub, submittedItemRevisionStatus: wer("3.54.1.1", "PENDING_REVIEW") }, W, true)[0], "tak"); // pilna poprawka
+assert.equal(decyzja({ publishedItemRevisionStatus: pub, submittedItemRevisionStatus: wer("3.54.1.1", "REJECTED") }, W, true)[0], "");
 for (const zly of [{ submittedItemRevisionStatus: wer("3.54.1.1", "REJECTED") }, { submittedItemRevisionStatus: wer("3.54.1.1", "STAGED") }, { takenDown: true }, { warned: true }]) assert.equal(d({ publishedItemRevisionStatus: pub, ...zly }), "");
 assert.equal(d({}), "");
 
@@ -41,5 +43,6 @@ assert.deepEqual(t.log, ["POST /token", "POST /upload" + P + ":upload", "POST " 
 t = udawany({ wolno: "SUCCEEDED" }); await t.s.wyslij(zip, W); assert.equal(t.log.filter((x) => x.endsWith(":fetchStatus")).length, 3);
 for (const [o, re] of [[{ blad: 1 }, /wgrywanie: 400/], [{ wolno: "FAILED" }, /paczka nieprzyjęta/], [{ wersja: "1.0" }, /inną wersję/]]) { t = udawany(o); await assert.rejects(t.s.wyslij(zip, W), re); assert.ok(!t.log.some((x) => x.endsWith(":publish")), "zgłoszenie mimo błędu"); }
 await assert.rejects(udawany({ stan: "REJECTED" }).s.wyslij(zip, W), /nieprzyjęte/);
+t = udawany(); await t.s.wycofaj(); assert.deepEqual(t.log, ["POST /token", "POST " + P + ":cancelSubmission"]);
 assert.throws(() => wczytajKlucz("tajne{"), (e) => !/tajne/.test(e.message)); assert.throws(() => wczytajKlucz("{}")); assert.throws(() => sklep(klucz, "../x"));
 console.log("wysyłka do sklepu Chrome: OK");

@@ -207,11 +207,23 @@ async function koszt(dir) { // JEZYKI="de,fr": z listami krajów
 // execution" przypisany wtyczce przez owinięty appendChild), (2) film przewinięty w 3 miejsca ma grać dalej,
 // a nie stać na pauzie. Gdy w danym środowisku YouTube w ogóle nie odtwarza filmów – część (2) jest pomijana.
 // głośność i wyciszanie na podstawionym odtwarzaczu (bez prawdziwego filmu)
-async function ytGlos(c) {
+async function ytGlos(c, zeSklepu = false) { // wersja ze sklepu Chrome tylko cofa wyciszenie: głośności nie rusza, a Twoje wyciszenie zostaje na następne filmy
   const fails = [];
+  // 3.56: portale WP – film uruchomiony przez stronę zostaje z dźwiękiem, reklama w odtwarzaczu jest przewijana po cichu, a po niej dźwięk wraca
+  try {
+    const p = await openPage(c, "https://www.wp.pl/robots.txt", 1500);
+    const r = await evalIn(c, p.sessionId, `(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));
+      const n=8000*20,b=new DataView(new ArrayBuffer(44+n)),t=(o,s)=>[...s].forEach((x,i)=>b.setUint8(o+i,x.charCodeAt(0)));t(0,'RIFF');b.setUint32(4,36+n,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);t(36,'data');b.setUint32(40,n,true);for(let i=44;i<44+n;i++)b.setUint8(i,128);
+      const d=document.createElement('div');d.className='wp-player';d.innerHTML='<video loop style="width:300px;height:200px"></video><span></span>';document.body.append(d);const v=d.firstChild,s=d.lastChild;
+      v.src=URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}));await v.play();await w(300);const o=[+v.muted];
+      s.textContent='Reklama do 15 sek.';await w(1000);o.push(+v.muted);s.textContent='00:03 / 01:20';await w(1000);o.push(+v.muted,v.playbackRate);return o.join()})()`);
+    console.log("portale WP, dźwięk filmów:", r === "0,1,0,1" ? "OK" : "ŹLE", r);
+    if (r !== "0,1,0,1") fails.push("portale WP: film bez dźwięku: " + r + " zamiast 0,1,0,1");
+    await p.done();
+  } catch (e) { fails.push("portale WP, dźwięk filmów: " + e.message.slice(0, 160)); }
   // (0c) 3.28: suwak głośności Shorts leży poza odtwarzaczem – zmiana w trakcie grania zostaje (także przy długim przeciąganiu
   // i w następnej rolce), a zwykły film znów startuje na 100%
-  try {
+  if (!zeSklepu) try {
     const { targetId } = await c.send("Target.createTarget", { url: "about:blank" });
     const { sessionId: s } = await c.send("Target.attachToTarget", { targetId, flatten: true });
     await c.send("Page.enable", {}, s);
@@ -235,16 +247,16 @@ async function ytGlos(c) {
     const p = await openPage(c, "https://www.youtube.com/robots.txt", 500);
     const r = await evalIn(c, p.sessionId, `(async()=>{const w=(ms)=>new Promise(r=>setTimeout(r,ms));history.replaceState(null,'','/watch?v=adkick00001');
       const b=document.createElement('div');b.innerHTML='<div id="movie_player" class="html5-video-player"><video></video><button class="ytp-next-button">n</button><button class="ytp-mute-button">m</button></div>';document.body.append(b);
-      const p=b.firstChild,f=p.firstChild;let vol=100,m=true,id='adkick00001',stoi=false,rs=4;Object.defineProperty(f,'paused',{get:()=>stoi});Object.defineProperty(f,'readyState',{get:()=>rs});Object.defineProperty(f,'muted',{get:()=>m,set:(x)=>{m=x}});
+      const p=b.firstChild,f=p.firstChild;let vol=${zeSklepu ? 40 : 100},m=true,id='adkick00001',stoi=false,rs=4;Object.defineProperty(f,'paused',{get:()=>stoi});Object.defineProperty(f,'readyState',{get:()=>rs});Object.defineProperty(f,'muted',{get:()=>m,set:(x)=>{m=x}});
       const ev=(n)=>f.dispatchEvent(new Event(n)),klik=(e)=>{for(const n of ['pointerdown','pointerup'])e.dispatchEvent(new PointerEvent(n,{bubbles:true,composed:true}))};
       Object.assign(p,{isMuted:()=>m,mute:()=>{m=true;ev('volumechange')},unMute:()=>{m=false;ev('volumechange')},getVolume:()=>vol,setVolume:(x)=>{vol=x;ev('volumechange')},playVideo:()=>{stoi=false},getVideoData:()=>({video_id:id})});
       const out=[];ev('play');await w(100);stoi=true;rs=0;ev('loadstart');await w(600);out.push(+m);stoi=false;rs=4;ev('playing');await w(1200);
       id='adkick00002';m=true;ev('play');await w(50);stoi=true;await w(500);out.push(+m);stoi=false;klik(document.body);await w(50);out.push(+m);await w(1600);
       id='adkick00003';klik(p.querySelector('.ytp-next-button'));await w(100);m=true;ev('volumechange');await w(50);out.push(+m);await w(1600);
-      klik(p.querySelector('.ytp-mute-button'));m=true;ev('volumechange');await w(100);ev('playing');out.push(+m);await w(1600);id='adkick00004';ev('play');out.push(+m);return out.join('')})()`);
-    const dobrze = FF ? /^0.0010$/.test(r) : r === "010010";
+      klik(p.querySelector('.ytp-mute-button'));m=true;ev('volumechange');await w(100);ev('playing');out.push(+m);await w(1600);id='adkick00004';ev('play');out.push(+m);${zeSklepu ? "out.push(' '+vol);" : ""}return out.join('')})()`);
+    const dobrze = zeSklepu ? r === "010011 40" : FF ? /^0.0010$/.test(r) : r === "010010";
     console.log("YouTube nie wycisza sam:", dobrze ? "OK" : "ŹLE", r);
-    if (!dobrze) fails.push("YouTube: film sam się wycisza albo ignoruje Twoje wyciszenie: " + r + " zamiast 010010");
+    if (!dobrze) fails.push("YouTube: film sam się wycisza albo ignoruje Twoje wyciszenie: " + r + " zamiast " + (zeSklepu ? "010011 40" : "010010"));
     await p.done();
   } catch (e) { fails.push("YouTube nie wycisza sam: " + e.message.slice(0, 160)); }
   return fails;
@@ -1308,6 +1320,7 @@ async function sklepTest(dir) {
     console.log("okienko:", JSON.stringify(o));
     if (!(o.t > 100) || !o.f || o.f === "–") zle.push("okienko nie działa");
     await p.done();
+    zle.push(...(await ytGlos(c, true))); // 3.56: do 3.55 wersja ze sklepu zostawiała YouTube wyciszony
   } finally { c.close(); proc.kill(); }
   return zle;
 }
@@ -1555,7 +1568,7 @@ else if (mode === "linki") { // sam test linków bez pośrednika: node ci-test.m
 }
 else if (mode === "glos") { // sama głośność YouTube: node ci-test.mjs glos <ext>
   const { proc, ws } = await launch(+process.env.PORT || 9346); const c = await connect(ws);
-  try { await loadExt(c, args[0]); await sleep(4000); process.exitCode = (await ytGlos(c)).length ? 1 : 0; } finally { c.close(); proc.kill(); }
+  try { await loadExt(c, args[0]); await sleep(4000); process.exitCode = (await ytGlos(c, args[1] === "sklep")).length ? 1 : 0; } finally { c.close(); proc.kill(); }
   process.exit();
 }
 else if (mode === "kafle") { // kafle rozpoznawane po napisie i pamięć stron: node ci-test.mjs kafle <ext>
