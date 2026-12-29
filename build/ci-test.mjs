@@ -951,7 +951,7 @@ async function wylacznikTest(ext, port) {
     await f.done();
     await msg("ytx-off", "", true); await sleep(1000); ok("zestawy po wyłączeniu", await zestawy(), "0");
     for (const n of ["manifest.json", "background.js"]) { const p = path.join(dir, n), s = fs.readFileSync(p, "utf8"); fs.writeFileSync(p, n === "manifest.json" ? s.replace(/"version": "[^"]+"/, '"version": "99.1.1.1"') : s.replace(/const WERSJA = "[^"]+"/, 'const WERSJA = "99.1.1.1"')); }
-    await evalIn(c, o.sessionId, "setTimeout(()=>chrome.runtime.reload(),50);1"); await sleep(8000);
+    await loadExt(c, dir); await sleep(8000); // nie runtime.reload(): Chrome blokuje potem wtyczkę wczytaną przez narzędzia testowe
     o = await okienko(); ok("wersja po aktualizacji", await evalIn(c, o.sessionId, "chrome.runtime.getManifest().version"), "99.1.1.1");
     ok("zestawy po aktualizacji wyłączonej wtyczki", await zestawy(), "0");
     await msg("ytx-off", "", false); await sleep(1500); ok("zestawy po włączeniu", await zestawy(), String(ile));
