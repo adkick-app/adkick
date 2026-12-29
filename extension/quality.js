@@ -14,6 +14,7 @@
   if (window[MARK]) return;
   const embed = /^\/embed\//.test(location.pathname);
   if (window !== window.top && !embed) return; // czat na żywo, ramki pomocnicze
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   const api = { filter: (x) => x };
   try { Object.defineProperty(window, MARK, { value: api }); } catch (_) {}
   let OFF = [];

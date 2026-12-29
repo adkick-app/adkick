@@ -27,6 +27,7 @@
 //#SKLEP:   const PELNA = false;
   const MARK = Symbol.for("ytx.sound");
   if (window[MARK]) return;
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   const embed = /^\/embed\//.test(location.pathname);
   if (window !== window.top && !embed) return; // czat na żywo, ramki pomocnicze
   try { Object.defineProperty(window, MARK, { value: 1 }); } catch (_) {}

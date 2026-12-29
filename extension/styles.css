@@ -1,12 +1,12 @@
 /* Ukrywanie elementów reklamowych */
-#player-ads, #masthead-ad, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer,
+html:not([data-adk-off]) :is(#player-ads, #masthead-ad, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer,
 ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-promoted-sparkles-web-renderer,
 ytd-display-ad-renderer, ytd-companion-slot-renderer, ytd-action-companion-ad-renderer,
 .ytp-ad-overlay-container, .ytp-ad-module, .ytp-paid-content-overlay,
 ytd-merch-shelf-renderer, ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
 #panels ytd-ads-engagement-panel-content-renderer,
 ytd-enforcement-message-view-model, ytd-ad-slot-renderer, ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer),
-ytd-reel-video-renderer:has(ytd-ad-slot-renderer), .ytp-ad-player-overlay-layout, .ytp-ad-action-interstitial { display: none !important; }
+ytd-reel-video-renderer:has(ytd-ad-slot-renderer), .ytp-ad-player-overlay-layout, .ytp-ad-action-interstitial) { display: none !important; }
 /* Okienko anty-adblock razem z ramką i przyciemnieniem – niewidoczne od pierwszej klatki (content.js je usuwa i wznawia film) */
 tp-yt-paper-dialog:has(ytd-enforcement-message-view-model), ytd-popup-container:has(ytd-enforcement-message-view-model),
 body:has(ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop { display: none !important; }

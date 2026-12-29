@@ -107,12 +107,18 @@ const PAUSE_BASE = 1000; // id reguł dynamicznych pauzy
 const syncPauseRules = async () => {
   const s = await loadState();
   const old = (await dnr.getDynamicRules()).filter((r) => r.id >= PAUSE_BASE && r.id < REGEX_BASE).map((r) => r.id);
-  const add = [...s.paused].map((h, i) => ({
-    id: PAUSE_BASE + i,
+  // druga reguła (3.57): Firefox nie zalicza do strony zapytań wysyłanych w tle (sendBeacon) i na wstrzymanej stronie dalej je blokował
+  const add = [...s.paused].flatMap((h, i) => [{
+    id: PAUSE_BASE + 2 * i,
     priority: 100000,
     action: { type: "allowAllRequests" },
     condition: { requestDomains: [h], resourceTypes: ["main_frame", "sub_frame"] },
-  }));
+  }, {
+    id: PAUSE_BASE + 2 * i + 1,
+    priority: 100000,
+    action: { type: "allow" },
+    condition: { initiatorDomains: [h] },
+  }]);
   if (!old.length && !add.length) return; // nic do zmiany – nie dotykamy reguł
   await dnr.updateDynamicRules({ removeRuleIds: old, addRules: add });
 };
@@ -306,6 +312,8 @@ const poNapisie = (r) => {
 
 const onInit = async (msg, sender) => {
   const host = String(msg.host || "");
+  // 3.57: nowa strona w karcie = tekst wpisany na poprzedniej już nie istnieje (karta po jednym wyszukiwaniu nie zasypiała nigdy)
+  if (msg.nowa && sender.tab && !sender.frameId) sessionStore.remove(dirtyKey(sender.tab.id)).catch(() => {});
   const [stop, d] = await Promise.all([isPaused(host), loadHost(host)]);
   if (stop) return { paused: true, w: WERSJA };
   const ex = exceptionsFor(d, host);
@@ -486,9 +494,12 @@ const checkUpdate = async () => {
 //#KONIEC
 // Strażnik: reguły blokady mają być włączone (chyba że wyłączyłeś je w okienku), pauzy zsynchronizowane
 const selfHeal = async () => {
-  const s = await loadState();
-  if (!s.off) {
-    const on = await dnr.getEnabledRulesets();
+  const s = await loadState(), on = await dnr.getEnabledRulesets();
+  // 3.57: po aktualizacji wtyczki przeglądarka włącza zestawy z manifestu od nowa – wyłączony AdKick znów blokował, choć okienko pokazywało „wyłączony”
+  if (s.off) {
+    const zbedne = RULESETS.filter((r) => on.includes(r));
+    if (zbedne.length) await dnr.updateEnabledRulesets({ disableRulesetIds: zbedne }).catch(() => {});
+  } else {
     const missing = RULESETS.filter((r) => !on.includes(r));
     if (missing.length) await dnr.updateEnabledRulesets({ enableRulesetIds: missing }).catch(() => {});
   }

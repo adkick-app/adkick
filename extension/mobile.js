@@ -5,6 +5,7 @@
 (() => {
   if (self.__adkMobile) return;
   self.__adkMobile = 1;
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   try { if ((localStorage.getItem("ytx_off") || "").split(",").includes("mobile")) return; } catch (_) { return; }
   const off = () => document.documentElement.hasAttribute("data-adk-off");
   // "w aplikacji YouTube" w kilku językach; pewniejszy znak: odnośnik otwierający aplikację

@@ -445,3 +445,29 @@ slazag.pl##.banner_top
 kkslech.com##.entry-content > center:has-text(/^\s*Reklama\b/i)
 wrc.net.pl##a[rel~="sponsored"][href*="iparts.pl"]
 wgospodarce.pl##li.list__item:has(.meta__item--author:has-text(/^\s*Artykuł sponsorowany\s*$/i))
+! --- 3.57 (29.12.2026): trzeci przegląd, 80 kolejnych polskich stron
+! okna cookies zasłaniające stronę (stooq.pl celowo pominięty: bez wyboru w oknie nie podaje żadnej treści)
+doradcasmaku.pl###cookies-baner-wrapper
+doradcasmaku.pl##html, body:style(overflow: auto !important)
+radiokrakow.pl###cookie-overlay
+crazynauka.pl##.cn-cx-banner
+! puste pola po reklamach
+dorzeczy.pl##aside.ad-aside
+dorzeczy.pl##.page-billboard
+dorzeczy.pl###ad-panel-premium
+ppe.pl##.banner-parent-screening
+ppe.pl##.banner-placeholder
+meczyki.pl##.box:has(> .banner-screening)
+android.com.pl##aside.banner
+odkrywamyzakryte.com##.widget_custom_html:has(> .widget-info > .widget-title:has-text(/^\s*Reklama\s*$/i))
+radiogdansk.pl##.GNews__Title1:has-text(/^\s*Reklama\s*$/i)
+radiopoznan.fm##div:has(> .text-right:has-text(/^\s*REKLAMA\s*$/i))
+! banery i kafle reklamowe
+bitcoin.pl##[data-baner-glowna]
+comparic.pl##.artyu-single:has(a[rel~="sponsored"])
+mamotoja.pl##.publisher-carousel__slide:has(.isCooperationAds)
+mamotoja.pl##div[class*="col-"]:has(> .item-bottom > .isCooperationAds)
+instalki.pl##li.item.advert
+zwierciadlo.pl##.zw_banner_section:has(> .zw_banner_promotion:has-text(/^\s*Reklama\s*$/i))
+! okno z ofertą na cały ekran, które zasłania słownik
+diki.pl###hs-web-interactives-top-anchor

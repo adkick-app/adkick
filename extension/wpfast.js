@@ -4,6 +4,7 @@
 (() => {
   if (window.top !== window || self.__akWp) return;
   self.__akWp = 1;
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   let OFF = "";
   try { OFF = localStorage.getItem("ytx_off") || ""; } catch (_) {}
 

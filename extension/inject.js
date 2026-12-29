@@ -4,6 +4,7 @@
   // już działa w tej karcie (np. wstrzyknięty ponownie po aktualizacji wtyczki)
   const MARK = Symbol.for("ytx.inject");
   if (window[MARK]) { try { delete window.__ytxRules; } catch (_) {} return; }
+  try { if (localStorage.getItem("adk_stop")) { delete window.__ytxRules; document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   try { Object.defineProperty(window, MARK, { value: 1 }); } catch (_) {}
   const OFF = (localStorage.getItem("ytx_off") || "").split(",");
   const off = (k) => OFF.includes(k);

@@ -18,6 +18,7 @@
       if (dirty || !e.isTrusted || !e.target || !e.target.closest || !e.target.closest(FIELD)) return;
       dirty = true; send({ type: "ytx-dirty", on: true });
     }, true);
+    addEventListener("pageshow", (e) => { if (e.persisted) send({ type: "ytx-dirty", on: dirty }); }); // powrót „wstecz” do strony z pamięci
     addEventListener("submit", () => { if (dirty) { dirty = false; send({ type: "ytx-dirty", on: false }); } }, true);
   }
   const addStyle = (css) => {
@@ -274,12 +275,22 @@
     } catch (_) {}
   };
   try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.feat) applyFeat(ch.feat.newValue); }); } catch (_) {}
+  // 3.57: pauza strony i główny wyłącznik zatrzymują też skrypty działające w samej stronie (YouTube, scriptlety, WP). Przeglądarka uruchamia je
+  // przed wszystkim innym i nie mają dostępu do ustawień wtyczki, więc czytają znak zostawiony w pamięci strony: localStorage.adk_stop.
+  // Skrypt, który się przez niego zatrzymał, zostawia na <html> atrybut data-adk-stop – tylko wtedy sprawdzamy, czy znak nie jest nieaktualny.
+  const stoi = (s) => { const h = host.toLowerCase(); return !!s.off || (s.paused || []).some((p) => h === p || h.endsWith("." + p)); };
+  const znak = (st) => { try { if (st) localStorage.setItem("adk_stop", "1"); else localStorage.removeItem("adk_stop"); } catch (_) {} };
+  try { chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && (ch.paused || ch.off)) chrome.storage.local.get({ paused: [], off: false }).then((s) => znak(stoi(s)), () => {}); }); } catch (_) {}
   memP.then((s) => {
     applyFeat(s.feat);
-    const h = host.toLowerCase();
-    if (!s.off && !s.paused.some((p) => h === p || h.endsWith("." + p))) { if (!ready && !(cached === 1)) ftSet(s["t:" + host]); resolve({ paused: false }); }
+    if (stoi(s)) znak(true);
+    else if (document.documentElement?.hasAttribute("data-adk-stop")) { // włączone z powrotem, gdy ta strona nie była otwarta: jedno odświeżenie
+      znak(false);
+      if (window.top === window && performance.getEntriesByType("navigation")[0]?.type !== "reload") location.reload();
+    }
+    if (!stoi(s)) { if (!ready && !(cached === 1)) ftSet(s["t:" + host]); resolve({ paused: false }); }
   }, () => {});
-  send({ type: "ytx-init", host, hostOnly: HOSTONLY }).then((r) => {
+  send({ type: "ytx-init", host, hostOnly: HOSTONLY, nowa: document.readyState === "loading" }).then((r) => {
     self.__ytxInitMs = Math.round(performance.now() - t0); self.__ytxInitAt = Math.round(performance.now()); self.__ytxT0 = Math.round(t0); // diagnostyka: czas do wstrzyknięcia CSS
 //#POZA-SKLEPEM
     // proces w tle z innej wersji niż skrypty (Chrome trzyma jego starą kopię) – jednorazowe odświeżenie, patrz naprawa.js

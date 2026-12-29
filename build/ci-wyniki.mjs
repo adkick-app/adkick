@@ -38,6 +38,7 @@ const LIST = {
     ["języki", /^języki: OK/],
     ["ochrona przed oszustami", /^ochrona przed oszustami: OK/],
     ["karty otwarte przed wtyczką", /^karty otwarte przed wtyczką: OK/],
+    ["wyłączniki z okienka", /^wyłączniki: OK/],
     ["blokowanie na onet.pl", /^https:\/\/www\.onet\.pl\/ \{.*"blocked":[1-9]/],
     ["blokowanie na interia.pl", /^https:\/\/www\.interia\.pl\/ \{.*"blocked":[1-9]/],
     ...each("płynność", ["https://www.wp.pl/", "https://www.onet.pl/", "https://www.dobreprogramy.pl/", "https://www.interia.pl/"]),

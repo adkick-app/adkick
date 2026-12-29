@@ -1,5 +1,6 @@
 (() => {
   if (self.__ytxContent) return; // już działa (np. wstrzyknięty ponownie po aktualizacji)
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.classList.add("ytx-nocss"); document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (_) {} // strona wstrzymana w okienku (3.57, cosmetic.js)
   self.__ytxContent = 1;
   // Przełączniki diagnostyczne: localStorage.ytx_off = "css,..." wyłącza stylowanie
   const flags = (localStorage.getItem("ytx_off") || "").split(",");

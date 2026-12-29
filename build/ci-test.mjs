@@ -18,6 +18,7 @@ const FF = process.env.ADK_BROWSER === "firefox" ? await import("./ff-driver.mjs
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function launch(port, jezyki = "", okno = "") { // jezyki: ustawienie „Preferowane języki” przeglądarki, np. "de-DE,de"; okno: język samej przeglądarki (jak w systemie)
+  port += +process.env.ADK_PORT || 0; // kilka części testów naraz na jednym komputerze: każda z innym przesunięciem portów (i własną kopią wtyczki)
   if (FF) return FF.launch(port, jezyki);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "adk-"));
   if (jezyki) { fs.mkdirSync(path.join(dir, "Default")); fs.writeFileSync(path.join(dir, "Default", "Preferences"), JSON.stringify({ intl: { accept_languages: jezyki, selected_languages: jezyki } })); }
@@ -154,6 +155,7 @@ async function gate(dir, part = "") {
       fails.push(...(await tileTest(dir, 9331)));
       fails.push(...(await kartyTest(dir, 9332)));
       fails.push(...(await krajeTest(dir, 9333)));
+      fails.push(...(await wylacznikTest(dir, 9334)));
       fails.push(...(await prefetchTest(c, await swSession(c, id))));
       fails.push(...(await pickTest(c, id)));
       fails.push(...(await langTest(c, id, dir)));
@@ -920,6 +922,45 @@ async function kartyTest(ext, port) {
   return fails;
 }
 
+// 3.57: wyłączniki z okienka. Pauza strony i główny wyłącznik zatrzymują także skrypty w samej stronie (do 3.56 YouTube dalej był bez reklam,
+// a strony zepsutej przez skrypt pauza nie naprawiała); po włączeniu wszystko wraca samo, a aktualizacja wtyczki nie włącza blokowania.
+async function wylacznikTest(ext, port) {
+  if (FF) return [];
+  const zle = [], dir = kopia(ext), { proc, ws } = await launch(port), c = await connect(ws);
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html; charset=utf-8"); r.end("<!doctype html><title>w</title><h1>w</h1><input id=i autofocus>"); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try {
+    const id = await loadExt(c, dir), ile = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.filter((r) => r.enabled).length;
+    await sleep(6000);
+    const okienko = () => openPage(c, "chrome-extension://" + id + "/popup.html", 800);
+    const YT = "https://www.youtube.com/robots.txt", dziala = (p) => evalIn(c, p.sessionId, "!!window[Symbol.for('ytx.inject')]+' '+!!window[Symbol.for('ytx.sound')]");
+    const ok = (co, jest, ma) => { if (jest !== ma) zle.push(co + ": " + jest + " zamiast " + ma); };
+    let o = await okienko();
+    const msg = (type, host, on) => evalIn(c, o.sessionId, `new Promise(r=>chrome.runtime.sendMessage({type:'${type}',host:'${host}',on:${on}},()=>r(1)))`);
+    const zestawy = async () => String((await evalIn(c, o.sessionId, "chrome.declarativeNetRequest.getEnabledRulesets()")).length);
+    let y = await openPage(c, YT, 1500); ok("YouTube przed pauzą", await dziala(y), "true true");
+    await msg("ytx-pause", "www.youtube.com", true); await sleep(500);
+    await c.send("Page.reload", {}, y.sessionId); await sleep(2000); ok("YouTube wstrzymany", await dziala(y), "false false");
+    await y.done();
+    await msg("ytx-pause", "www.youtube.com", false); await sleep(300); // strona nie jest teraz otwarta: znak ma zniknąć przy następnej wizycie
+    y = await openPage(c, YT, 2500); ok("YouTube włączony z powrotem", await dziala(y), "true true"); await y.done();
+    // wpisany tekst pilnuje karty przed uśpieniem tylko do otwarcia następnej strony
+    const L = "http://127.0.0.1:" + srv.address().port, f = await openPage(c, L + "/1", 800), dirty = () => evalIn(c, o.sessionId, "chrome.storage.session.get(null).then(x=>Object.keys(x).filter(k=>k.startsWith('dirty:')).length+'')");
+    await evalIn(c, f.sessionId, "document.getElementById('i').focus()"); await c.send("Input.insertText", { text: "abc" }, f.sessionId); await sleep(500);
+    if (fs.readFileSync(path.join(dir, "background.js"), "utf8").includes("chrome.tabs.discard")) { ok("karta z wpisanym tekstem", await dirty(), "1"); await c.send("Page.navigate", { url: L + "/2" }, f.sessionId); let d = "1"; for (let i = 0; i < 30 && d !== "0"; i++) { await sleep(300); d = await dirty(); } ok("ta sama karta na następnej stronie", d, "0"); }
+    await f.done();
+    await msg("ytx-off", "", true); await sleep(1000); ok("zestawy po wyłączeniu", await zestawy(), "0");
+    for (const n of ["manifest.json", "background.js"]) { const p = path.join(dir, n), s = fs.readFileSync(p, "utf8"); fs.writeFileSync(p, n === "manifest.json" ? s.replace(/"version": "[^"]+"/, '"version": "99.1.1.1"') : s.replace(/const WERSJA = "[^"]+"/, 'const WERSJA = "99.1.1.1"')); }
+    await evalIn(c, o.sessionId, "setTimeout(()=>chrome.runtime.reload(),50);1"); await sleep(8000);
+    o = await okienko(); ok("wersja po aktualizacji", await evalIn(c, o.sessionId, "chrome.runtime.getManifest().version"), "99.1.1.1");
+    ok("zestawy po aktualizacji wyłączonej wtyczki", await zestawy(), "0");
+    await msg("ytx-off", "", false); await sleep(1500); ok("zestawy po włączeniu", await zestawy(), String(ile));
+  } catch (e) { zle.push("test przerwany: " + e.message.slice(0, 200)); }
+  finally { srv.close(); srv.closeAllConnections(); c.close(); proc.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
+  console.log("wyłączniki: " + (zle.length ? "ŹLE " + zle.join(" | ") : "OK"));
+  return zle.map((x) => "wyłączniki: " + x);
+}
+
 // 3.41: „wstecz” na portalach WP ma oddać stronę z pamięci (bez wczytywania od nowa i z tym samym miejscem przewinięcia).
 // Tylko ostrzeżenie: to szybkość, a nie reklamy – zmiana po stronie WP nie może wstrzymać codziennych filtrów.
 async function wsteczTest(c) {
@@ -1303,7 +1344,9 @@ async function ffGate(dir, part = "") {
 async function sklepTest(dir) {
   const { proc, ws } = await launch(9371), c = await connect(ws), zle = [];
   try {
-    const id = await loadExt(c, dir), s = await swSession(c, id);
+    const id = await loadExt(c, dir);
+    await sleep(5000); // podłączenie do procesu w tle w chwili jego startu na zajętym komputerze zawieszało go na dobre (test stał bez końca)
+    const s = await swSession(c, id);
     if (!s) return ["brak procesu w tle"];
     const want = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")).declarative_net_request.rule_resources.filter((r) => r.enabled).map((r) => r.id);
     let i = null;
@@ -1329,6 +1372,7 @@ const [mode, ...args] = process.argv.slice(2);
 if (/^(ff)?gate$/.test(mode) && args[1] && !["podstawy", "plynnosc", "wizyta", "uspiony", "youtube"].includes(args[1])) { console.log("nieznana część testów: " + args[1]); process.exit(2); }
 if (mode === "gate") await gate(args[0], args[1]);
 else if (mode === "sklep") { const f = await sklepTest(args[0]); if (f.length) { console.log("::error::Wersja do sklepu Chrome NIEUDANA: " + f.join(" | ")); process.exit(1); } console.log("Wersja do sklepu Chrome: OK"); process.exit(0); }
+else if (mode === "wylacznik") { const f = await wylacznikTest(args[0], 9334); process.exit(f.length ? 1 : 0); }
 else if (mode === "ffgate") { // bramka Firefoksa: ADK_BROWSER=firefox node ci-test.mjs ffgate <ext>
   const f = await ffGate(args[0], args[1]);
   if (f.length) { console.log("::error::Testy Firefoksa NIEUDANE: " + f.join(" | ")); process.exit(1); }

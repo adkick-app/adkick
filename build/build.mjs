@@ -583,6 +583,8 @@ console.log("kosmetyka: w indeksie:", nIdx, "| zawsze:", always.length, "| domen
     }
   }
   if (!todo.length) return;
+  // site paused in the AdKick popup (flag set by cosmetic.js): page scripts stay off too
+  try { if (localStorage.getItem("adk_stop")) { document.documentElement.setAttribute("data-adk-stop", ""); return; } } catch (e) {}
   var scriptletGlobals = {};
 ${ascii([...fnSrc.values()].join("\n"))}
   var C = [${ascii(calls.join(",\n"))}];
