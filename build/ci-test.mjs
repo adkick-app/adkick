@@ -151,6 +151,7 @@ async function gate(dir, part = "") {
       fails.push(...(await costTest(c)));
       fails.push(...(await emptyTest(c)));
       fails.push(...(await zajetaTest(c)));
+      fails.push(...(await szukanieTest(c, dir)));
       fails.push(...(await linkTest(c, await swSession(c, id))));
       fails.push(...(await tileTest(dir, 9331)));
       fails.push(...(await kartyTest(dir, 9332)));
@@ -202,7 +203,7 @@ async function gate(dir, part = "") {
 // node ci-test.mjs koszt <katalog>: sam test kosztu
 async function koszt(dir) { // JEZYKI="de,fr": z listami krajów
   const { proc, ws } = await launch(+process.env.PORT || 9302, process.env.JEZYKI), c = await connect(ws);
-  try { await loadExt(c, dir); await sleep(3000); const f = [...(await costTest(c)), ...(await emptyTest(c)), ...(await zajetaTest(c))]; console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
+  try { await loadExt(c, dir); await sleep(3000); const f = [...(await costTest(c)), ...(await emptyTest(c)), ...(await zajetaTest(c)), ...(await szukanieTest(c, dir))]; console.log(f.length ? f.join(" | ") : "OK"); } finally { c.close(); proc.kill(); }
 }
 
 // YouTube w bramce: (1) żaden błąd w konsoli nie może pochodzić z plików wtyczki (wersja 3.7: "Blocked script
@@ -506,6 +507,27 @@ async function zajetaTest(c) {
     console.log("okno cookies na zajętej stronie:", ok ? "OK" : "ŹLE", Math.round(w.ms) + " ms", JSON.stringify(w));
     return ok ? [] : [`okno cookies na zajętej stronie widać ${Math.round(w.ms)} ms (limit 3000)`];
   } finally { if (p) await p.done(); srv.closeAllConnections(); srv.close(); }
+}
+
+// 3.58: skrypt klikający okna zgód (uBO, lookupElementsFn) szuka przycisku do 11 s. Oryginał przeglądał całą stronę po każdej jej zmianie
+// (cnn.com: 0,5 s procesora i 1 s przeliczania stylów). Przycisk, który się pojawi, ma być znaleziony od razu, ale bez ciągłego szukania.
+async function szukanieTest(c, dir) {
+  const d = path.join(dir, "scriptlets"), f = fs.readdirSync(d).map((x) => fs.readFileSync(path.join(d, x), "utf8")).find((x) => x.includes("\nfunction lookupElementsFn("));
+  const od = f ? f.indexOf("\nfunction lookupElementsFn(") : -1;
+  if (od < 0) { console.log("szukanie okna zgód: OK (brak takiego skryptu w tej wersji uBO)"); return []; }
+  const p = await openPage(c, "about:blank", 200);
+  try {
+    const w = await evalIn(c, p.sessionId, `(async()=>{${f.slice(od, f.indexOf("\nfunction ", od + 5))}
+      function onIdleFn(fn,o){return requestIdleCallback(fn,o)} function offIdleFn(i){cancelIdleCallback(i)}
+      const w=ms=>new Promise(r=>setTimeout(r,ms));let n=0;const q=document.querySelectorAll;document.querySelectorAll=function(s){n++;return q.call(document,s)};
+      const e=document.createElement('p');document.body.append(e);const mc=new MessageChannel();let k=0,stop=0;mc.port1.onmessage=()=>{e.setAttribute('data-x',++k);if(!stop)mc.port2.postMessage(0)};mc.port2.postMessage(0);
+      let t=0;const wynik=lookupElementsFn('#przycisk',Date.now()+9000).then(l=>{t=performance.now();return l.length});
+      await w(2000);const szukan=n,b=document.createElement('button');b.id='przycisk';const t0=performance.now();document.body.append(b);const ile=await Promise.race([wynik,w(3000)]);stop=1;const po=n;await w(400);
+      return{szukan,zmian:k,znaleziony:ile,ms:Math.round(t-t0),potem:n-po}})()`);
+    const ok = w.znaleziony === 1 && w.ms < 400 && w.szukan <= 160 && !w.potem;
+    console.log("szukanie okna zgód:", ok ? "OK" : "ŹLE", JSON.stringify(w));
+    return ok ? [] : ["skrypt klikający okna zgód: " + JSON.stringify(w) + " (limit 160 szukań w 2 s, znalezienie do 400 ms)"];
+  } finally { await p.done(); }
 }
 
 // 3.36: kafel z etykietą „Materiał promocyjny” (reguła po napisie) nie może się pokazać ani w jednej klatce, także wstawiony później;

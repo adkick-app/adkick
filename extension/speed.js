@@ -296,13 +296,19 @@ function speedUp() {
       const r = x.getBoundingClientRect();
       return (r.width >= minW && r.height >= 90) || (r.width >= 120 && r.height >= 240);
     });
-    const hide = (c) => { c.style.setProperty("display", "none", "important"); collapse(c); };
-    const collapse = (c) => {
-      let q = c.parentElement;
-      for (let i = 0; i < 3 && q && q !== document.body && q !== document.documentElement; i++) {
-        if (q.getBoundingClientRect().height > 900 || q.matches(PLAYER) || q.querySelector("video")) break;
-        const txt = [...q.children].filter((n) => getComputedStyle(n).display !== "none").map((n) => n.innerText || "").join("").trim();
-        if (txt.length === 0 && noMedia(q)) { q.style.setProperty("display", "none", "important"); q = q.parentElement; } else break;
+    // 3.58: ukrywanie paczkami. Najpierw pomiary wszystkich etykiet, potem wszystkie zmiany – na przemian (jak do 3.57) każda kolejna etykieta
+    // zmuszała przeglądarkę do ułożenia całej strony od nowa.
+    let paczka = null;
+    const none = (c) => c.style.setProperty("display", "none", "important");
+    const hide = (c) => { if (paczka) paczka.push(c); else { none(c); collapse([c]); } };
+    const razem = (fn) => { if (paczka) return fn(); const p = (paczka = []); try { return fn(); } finally { paczka = null; if (p.length) { p.forEach(none); collapse(p); } } };
+    const collapse = (l) => { // puste opakowania ukrytych elementów, poziom po poziomie
+      for (let i = 0; i < 3 && l.length; i++) {
+        l = [...new Set(l.map((c) => c.parentElement))].filter((q) => {
+          if (!q || q === document.body || q === document.documentElement || q.matches(PLAYER) || q.querySelector("video") || q.getBoundingClientRect().height > 900) return false;
+          return ![...q.children].some((n) => getComputedStyle(n).display !== "none" && (n.innerText || "").trim()) && noMedia(q);
+        });
+        l.forEach(none);
       }
     };
     const okBox = (p) => {
@@ -330,7 +336,7 @@ function speedUp() {
       for (let i = 0; i < 3 && c; i++, c = c.parentElement) {
         for (const s of [c.nextElementSibling, c.previousElementSibling]) {
           if (!s || s.matches(PLAYER) || s.querySelector("video," + PLAYER) || (s.innerText || "").length > 240) continue;
-          if (bigMedia(s, 300)) { hide(s); c.style.setProperty("display", "none", "important"); return true; }
+          if (bigMedia(s, 300)) { hide(s); hide(c); return true; }
         }
       }
       return false;
@@ -370,7 +376,7 @@ function speedUp() {
     const checkLabel = (el) => {
       if (!el.isConnected || el.children.length > 0 || (el.__ytx || 0) >= 12 || !LABEL.test(el.textContent)) return true;
       if (el.closest(PLAYER)) { el.__ytx = 9; return true; } // "Reklama" w odtwarzaczu – nie ruszaj playera
-      const r = el.getBoundingClientRect();
+      const r = el.checkVisibility && !el.checkVisibility() ? { width: 0, height: 0 } : el.getBoundingClientRect(); // ukryta: nie trzeba układać strony
       if (r.width === 0 || r.height === 0) {
         if (WPH && hiddenLabel(el)) { el.__ytx = 9; return true; }
         el.__ytx = (el.__ytx || 0) + 1; return false; // jeszcze nie wyrenderowany – spróbuj później
@@ -409,7 +415,7 @@ function speedUp() {
     const run = (cands) => {
       // czekające etykiety najwyżej co 0,4 s, a nie przy każdej zmianie strony (każde sprawdzenie mierzy położenie elementów)
       if (performance.now() - lastRetry > 400) { lastRetry = performance.now(); for (const el of retry) cands.push(el); retry.clear(); }
-      for (const el of cands) if (!checkLabel(el)) retry.add(el);
+      razem(() => { for (const el of cands) if (!checkLabel(el)) retry.add(el); });
       if (WPH && performance.now() - lastWall > 2000) { lastWall = performance.now(); wallpaper(); }
     };
     const sweep = timed(() => { const c = []; if (document.body) gather(document.body, c); if ((c.length || document.readyState === "complete") && off()) return; run(c); }); // pełne – tylko kilka razy przy wczytaniu
@@ -437,12 +443,13 @@ function speedUp() {
       while (i < added.length && performance.now() - t0 < 4) { const n = added[i++]; if (n.isConnected) gather(n, c); }
       added.splice(0, i);
       if (c.length && off()) return;
-      for (const el of c) if (!checkLabel(el)) retry.add(el);
+      if (c.length) razem(() => { for (const el of c) if (!checkLabel(el)) retry.add(el); });
       if (!queued && (added.length || retry.size || puste.size)) { queued = true; idle(flushAdded, { timeout: 400 }); }
     });
     self.__adkWatch((roots, muts, texts) => {
       for (const n of roots) added.push(n);
-      for (const t of texts) if (t.length > 5 && t.length < 60 && t.parentElement) added.push(t.parentElement); // tekst etykiety wstawiony później
+      // tekst etykiety wstawiony później. 3.58: tylko etykiety – odstępy w kodzie strony też są „tekstem”, a przez nie przeglądana była od nowa cała strona
+      for (const t of texts) if (t.length > 5 && t.length < 60 && t.parentElement && !t.parentElement.children.length && LABEL.test(t.data)) added.push(t.parentElement);
       if (added.length > 5000) added.splice(0, added.length - 5000);
       if (!fast && added.length) { fast = true; requestAnimationFrame(fastAdded); }
     });
@@ -452,7 +459,7 @@ function speedUp() {
       if (!retry.size || !t || !/^(IMG|IFRAME)$/.test(t.tagName)) return;
       const near = [];
       for (const el of retry) { let p = el; for (let i = 0; i < 7 && p; i++, p = p.parentElement) if (p.contains(t)) { near.push(el); break; } }
-      if (near.length) requestAnimationFrame(timed(() => { for (const el of near) if (checkLabel(el)) retry.delete(el); }));
+      if (near.length) requestAnimationFrame(timed(() => razem(() => { for (const el of near) if (checkLabel(el)) retry.delete(el); })));
     }, true);
     // WP: tapeta reklamowa w tle strony (duży obraz tła na całą szerokość w górnych warstwach strony)
     const wallpaper = () => {
@@ -466,6 +473,9 @@ function speedUp() {
         e.style.setProperty("background-image", "none", "important");
       }
     };
-    document.addEventListener("DOMContentLoaded", sweep); addEventListener("load", () => { sweep(); setTimeout(sweep, 800); setTimeout(sweep, 2500); setTimeout(sweep, 6000); });
+    // 3.58: to, co było na stronie przed startem tego skryptu, przeglądamy raz od razu, a dodane później – obserwator wyżej. Na końcu wczytywania
+    // HTML wystarczy ponowić czekające etykiety (do 3.57 cała strona była wtedy przeglądana drugi raz).
+    if (document.readyState === "loading") { sweep(); document.addEventListener("DOMContentLoaded", timed(() => { if ((retry.size || WPH) && !off()) { lastRetry = -1e9; run([]); } })); } else sweep();
+    addEventListener("load", () => { sweep(); setTimeout(sweep, 800); setTimeout(sweep, 2500); setTimeout(sweep, 6000); });
   }
 }

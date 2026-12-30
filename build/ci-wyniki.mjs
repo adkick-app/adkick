@@ -45,6 +45,7 @@ const LIST = {
     ["wczytywanie przed kliknięciem", /^wczytywanie przed kliknięciem: OK/],
     ["koszt wtyczki na dużej stronie", /^koszt wtyczki na dużej stronie: OK/],
     ["okno cookies na zajętej stronie", /^okno cookies na zajętej stronie: OK/],
+    ["szukanie okna zgód", /^szukanie okna zgód: OK/],
     ["koszt przy regułach po napisie", /^koszt wtyczki na dużej stronie \(strona z regułami po napisie\): OK/],
     ["strażnicy dawnych błędów", /^Strażnicy regresji: OK/]],
   firefox: [...COMMON,

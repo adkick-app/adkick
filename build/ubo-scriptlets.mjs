@@ -51,7 +51,11 @@ export function loadUboScriptlets(dir) {
     }
   }
   // własne wersje wybranych funkcji (powody w scriptlet-overrides.mjs)
-  for (const [n, src] of Object.entries(OVERRIDES)) if (funcs.has(n)) funcs.set(n, src);
+  for (const [n, src] of Object.entries(OVERRIDES)) if (typeof src === "string" && funcs.has(n)) funcs.set(n, src);
+  for (const [n, stare, nowe] of OVERRIDES.LATKI) {
+    const src = (funcs.get(n) || "").replace(/\r\n/g, "\n");
+    if (src.split(stare).length === 2) funcs.set(n, src.replace(stare, () => nowe)); else console.log("::warning::ubo-scriptlets: poprawka nie pasuje do nowej wersji", n);
+  }
   const byToken = new Map(regs.filter((r) => typeof r.name === "string").map((r) => [r.name, r]));
   const byFn = new Map(regs.map((r) => [r.fnName, r]));
   const out = new Map();
