@@ -72,8 +72,6 @@ onet.pl###mpOnboardingPromoLower
 ||spolecznosci.net^$third-party
 ! IDM Net – konfiguracja reklam
 ||smart.idmnet.pl^
-! Times SA – reklamy w odtwarzaczach
-||playerad-cdn.timesa.pl^
 ! Interia/Polsat – serwer treści reklamowych na stronach grupy
 ||adc.interia.pl^$third-party
 ! SalesManago – śledzenie marketingowe i wyskakujące zapisy na newsletter
@@ -471,3 +469,43 @@ instalki.pl##li.item.advert
 zwierciadlo.pl##.zw_banner_section:has(> .zw_banner_promotion:has-text(/^\s*Reklama\s*$/i))
 ! okno z ofertą na cały ekran, które zasłania słownik
 diki.pl###hs-web-interactives-top-anchor
+! --- 3.59 (31.12.2026): przegląd 112 popularnych portali, strona główna i artykuł z każdego (puste pola po zablokowanych reklamach)
+! playerad-cdn.timesa.pl NIE blokować: to odtwarzacz filmów na portalach ZPR (se.pl, eska.pl, poradnikzdrowie.pl…), bez niego czarne pole
+! grupa Infor: miejsca na reklamy, odtwarzacze zablokowanej sieci OnNetwork i okno zgody na cały ekran (strona działa bez wyboru)
+gazetaprawna.pl,dziennik.pl,infor.pl,forsal.pl##[data-widget^="AdSlot"]
+gazetaprawna.pl,dziennik.pl,infor.pl,forsal.pl##[data-widget^="OnNetworkPlayer"]
+gazetaprawna.pl,dziennik.pl,infor.pl,forsal.pl###cmp:has(> div[class^="app_gdpr"])
+infor.pl##.singleTopArea:has(> .adsContent)
+infor.pl##.video-box:has(#video-on-network)
+gazetaprawna.pl##article:has(div[data-testid="article-miniature-prefix"]:has-text(/^\s*materiał partnera\s*$/i))
+wprost.pl###ad-panel-premium
+wprost.pl##aside.ad-aside
+wprost.pl##.page-billboard
+wprost.pl##.page-rectangle
+wprost.pl##.page-box:has(> aside.ad-aside, > .wrapper > aside.ad-aside):not(:has(article, h2, h3))
+! artykuły Onetu i spółki: polecane teksty pod artykułem przychodzą tylko do rozpoznanych (śledzonych) użytkowników – bez tego 7 pustych pól po 540 px
+onet.pl,businessinsider.com.pl,newsweek.pl,forbes.pl,komputerswiat.pl,auto-swiat.pl,fakt.pl,plejada.pl,noizz.pl,medonet.pl,ofeminin.pl,przegladsportowy.pl##.ods-c-aside-bottom__feeds:empty
+rmf24.pl##.text-center:has(> .bg-light > [id^="RMF_24_"])
+rmf24.pl##.bg-light:has(> [id^="RMF_24_"])
+newsweek.pl##aside.pwAds
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##[id^="adsMidboardDivId_"]
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.art_content > [id^="banC"]
+wyborcza.pl,gazeta.pl,sport.pl,plotek.pl,edziecko.pl,tokfm.pl,wysokieobcasy.pl,haps.pl,moto.pl##.art_embed:has(> .onnOnDemand)
+wyniki.sport.pl##.adsWrapper
+wyniki.sport.pl##.desktop:has(> .adviewDFPBanner)
+se.pl,poradnikzdrowie.pl,eska.pl,murator.pl,muratordom.pl,mjakmama24.pl,urzadzamy.pl##.article__placement:has(> [class*="zpr_inside_"])
+tekstowo.pl##.adv-home
+rp.pl##div[class~="sm:w-1/2"]:has(span.overline--comp:has-text(/^\s*Materiał Promocyjny\s*$/i))
+telepolis.pl##.content-array > div[class^="content-array__"]:has(span:has-text(/^\s*Reklama\s*$/i))
+spidersweb.pl##.no-display-ads:has(div:has-text(/^\s*Materiał reklamowy\s*$/i))
+! portale zagraniczne
+sport1.de##.wp-block-sport1-ad-unit
+sport1.de##.sport1-top-leaderboard
+computerbild.de##article:has(> section.teaserBlock.labeling .teaserBlock__label):not(:has(h1))
+marmiton.org##.adslot__container
+as.com##.oddsServeCreative
+metro.co.uk##.editors-picks__dmpu
+metro.co.uk##.editors-picks__mpu
+newsweek.com##[class*="_sponsorInsightsSection"]
+! okno z ofertą abonamentu na cały ekran
+independent.co.uk###bfHomepagePopup

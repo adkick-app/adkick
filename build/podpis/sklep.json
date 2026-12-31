@@ -2,6 +2,14 @@
  "categories": [
   "privacy-security"
  ],
+ "tags": [
+  "ad blocker",
+  "anti tracker",
+  "content blocker",
+  "privacy",
+  "security",
+  "youtube"
+ ],
  "default_locale": "pl",
  "name": {
   "pl": "AdKick",

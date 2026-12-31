@@ -59,6 +59,7 @@ export function runGuards(dir) {
   // 3.7: przegląd całej strony po każdej zmianie DOM → zacięcia na długich/zmiennych stronach
   check(!/setTimeout\(\(\)\s*=>\s*\{\s*t\s*=\s*0;\s*sweep\(\)/.test(speed), "speed.js: pełny przegląd strony po każdej zmianie (zacięcia, wersja 3.7)");
   check(/guard\("labels"\)/.test(speed), "speed.js bez strażnika wydajności (samowyłączanie przy zacięciach)");
+  check(!/saveData\)\s*return/.test(speed), "speed.js kończy pracę przy oszczędzaniu danych – zostają podpisane reklamy (wersja 3.58)");
   // 3.7: owinięty Node.prototype.appendChild → błędy strony YouTube przypisywane wtyczce (chrome://extensions → Błędy)
   const main = rd("scriptlets/main.js");
   if (/function trustedPreventDomBypass\(/.test(main)) {
@@ -290,6 +291,8 @@ check(/tierTop\(\), cpuTop\(\), cpuCap\(fast/.test(ql) && /up\.has\(x\)/.test(ql
   if (rd("cosmetic-hosts.json")) { const kosm = rd("cosmetic-hosts.json") + rd("cosmetic-proc.json");
     // 3.54: własna reguła ||12341234.pl^ zatrzymywała też odtwarzacz filmów na portalach Burdy; puste ramki na stronach spoza wcześniejszych przeglądów
     check((() => { try { return JSON.parse(rd("rulesets/custom_1.json")).some((r) => r.action.type === "allow" && r.condition.urlFilter === "||cdn.12341234.pl/player/"); } catch (_) { return false; } })(), "filmy na mamotoja.pl, wizaz.pl, elle.pl, party.pl nie wczytują się (wersja 3.54)");
+    // 3.59: tak samo ||playerad-cdn.timesa.pl^ – pod tą nazwą jest odtwarzacz filmów grupy ZPR
+    check(!/playerad-cdn\.timesa\.pl/.test(rd("rulesets/custom_1.json")), "filmy na se.pl, eska.pl, poradnikzdrowie.pl nie wczytują się (wersja 3.58)");
     check(["ptwp-ad-more-info", "bm-ad-placement", "lk-ad-banner", "sponsored--comp"].every((k) => kosm.includes(k)), "puste ramki na rynekzdrowia.pl, mamotoja.pl, lovekrakow.pl albo smaker.pl wracają (wersja 3.54)");
     check(["container.billboard", "ad-banner", "p9-home-ad", "pt-ad", "wrc-slot", "cukierek_container"].filter((k) => kosm.includes(k)).length >= 5 && /aside\[aria-label=/.test(rd("generic.css") + rd("generic-static.css") + rd("generic-index.json")), "puste pola i banery na walbrzych24.com, defence24.pl, bieganie.pl albo wrc.net.pl wracają (wersja 3.55)");
     check(["cookies-baner-wrapper", "page-billboard", "banner-parent-screening", "data-baner-glowna", "artyu-single"].every((k) => kosm.includes(k)) && !/fc-consent-root/.test(JSON.stringify(hosts["stooq.pl"] || [])), "puste pola na dorzeczy.pl i ppe.pl albo okno cookies na doradcasmaku.pl wracają, albo stooq.pl jest pusty (wersja 3.57)");

@@ -3,8 +3,6 @@
 (self.__ytxState || new Promise((r) => setTimeout(r)).then(() => self.__ytxState || {})).then((st) => { if (!st.paused) speedUp(); });
 function speedUp() {
   if (/(^|\.)youtube\.com$/.test(location.hostname)) return;
-  if (navigator.connection && navigator.connection.saveData) return;
-
   // 0) Słaby komputer (do 4 wątków albo do 4 GB pamięci): strona bez rozmywania tła pod elementami i płynnego
   //    przewijania sterowanego przez stronę (extra.css) – to najdroższe w rysowaniu, a nic nie znika ani się nie przesuwa.
   if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) document.documentElement?.setAttribute("data-adk-lite", "1");
@@ -12,7 +10,8 @@ function speedUp() {
 //#POZA-SKLEPEM
   // 1) Prefetch po najechaniu: strona, w którą zaraz klikniesz, jest już pobierana (podobnie jak instant.page)
   //    Wyłącznik w okienku: storage feat.prefetch === false (dotyczy też 1a).
-  let PF = true;
+  //    3.59: przeglądarka oszczędza dane = bez pobierania na zapas. (Wcześniej kończył się wtedy cały skrypt: zostawały też podpisane reklamy i puste ramki.)
+  let PF = !navigator.connection?.saveData;
   try { (self.__adkMem || chrome.storage.local.get({ feat: {} })).then((o) => { if (o.feat.prefetch === false) { PF = false; } }, () => {}); } catch (_) {}
   const SKIP = /(log-?out|log-?off|sign-?out|wyloguj|delete|remove|usun|unsubscribe|checkout|cart|koszyk|add-?to|\/add\b|download|\.(zip|exe|msi|dmg|pdf|mp4|rar)(\?|$))/i;
   const site = (h) => h.split(".").slice(-2).join(".");
