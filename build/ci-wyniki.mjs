@@ -52,7 +52,8 @@ const LIST = {
     ["strona z CSP", /^strona z CSP: 1,0/],
     ...["wtyczka działa", "pauza strony", "po pauzie", "główny wyłącznik", "po wyłączniku"].map((n) => ["onet.pl – " + n, new RegExp("^onet\\.pl – " + n)]),
     ["osadzony film", /^film osadzony: zaślepka true/],
-    ...each("przewijanie", ["https://www.wp.pl/", "https://www.onet.pl/", "https://www.interia.pl/"])],
+    // jeden portal może akurat podać maszynie testowej stronę zastępczą (1.01.2027 wstrzymało to wysyłkę do sklepu); nieudany test i tak zatrzymuje
+    ["przewijanie na 3 portalach (najmniej 2)", /^przewijanie https:\S+ \d+ okno:/, 2]],
 };
 const PARTS = ["podstawy", "plynnosc", "wizyta", "uspiony", "youtube"];
 // prawdziwy film zależy od tego, czy Google wpuści maszynę testową – tylko ostrzeżenie

@@ -1278,6 +1278,27 @@ const MEM_SITES = ["https://www.wp.pl/", "https://www.onet.pl/", "https://www.in
   "https://www.w3schools.com/html/html_youtube.asp", "https://www.youtube.com/", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"];
 const PERF_SITES = ["https://www.wp.pl/", "https://www.onet.pl/", "https://www.interia.pl/", "https://www.youtube.com/"];
 
+// Portal bywa, że podaje maszynie testowej stronę zastępczą (1.01.2027 Onet: 3 zapytania zamiast 160, tak samo z wyłączoną wtyczką) – to nie jest
+// strona, na której cokolwiek da się sprawdzić. Prawdziwa strona ma dziesiątki zapytań, więc zablokowane przewijanie dalej wychodzi jako błąd.
+const ZASTEPCZA = 10, PRZERWA = 8000;
+async function przewinTest(c, u) {
+  let r;
+  for (let proba = 1; proba <= 3; proba++) {
+    if (proba > 1) await sleep(PRZERWA);
+    const q = await openPage(c, u, 2500), poczatek = await evalIn(c, q.sessionId, "performance.timeOrigin");
+    for (let k = 0; k < 24; k++) { await c.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 800, y: 450, deltaX: 0, deltaY: 300 }, q.sessionId); await sleep(200); }
+    await sleep(1200);
+    const ov = await evalIn(c, q.sessionId, OVERLAY_PROBE);
+    const s = await evalIn(c, q.sessionId, "({y:Math.round(scrollY),t:(document.body?document.body.innerText:'').length,h:document.documentElement.scrollHeight,n:document.title.slice(0,60),o:performance.timeOrigin,b:document.body?getComputedStyle(document.body).overflowY:''})");
+    await q.done();
+    r = { y: s.y, ov, zastepcza: s.y < 1000 && !ov && q.st.req < ZASTEPCZA && s.t < 1500, opis: `zapytań ${q.st.req}, tekst ${s.t}, wysokość ${s.h}, overflow ${s.b}, tytuł „${s.n}”` };
+    const przeladowana = s.o !== poczatek;
+    if (ov || s.y >= 1000 || !(r.zastepcza || przeladowana)) break;
+    console.log("próba", proba, u, przeladowana ? "strona sama się przeładowała:" : "strona zastępcza:", r.opis);
+  }
+  return r;
+}
+
 // Bramka Firefoksa: to samo, czego wymagamy od wersji Chrome, plus rzeczy, które w Firefoksie działają inaczej.
 async function ffGate(dir, part = "") {
   const only = (p) => !part || part === p;
@@ -1314,10 +1335,11 @@ async function ffGate(dir, part = "") {
     await p.done(); srv.close(); await evalIn(c, sw, "chrome.storage.local.remove('u:127.0.0.1')");
     // blokowanie, licznik na ikonie, pauza strony, główny wyłącznik
     const st = async (what, blockedWanted) => {
-      const q = await openPage(c, "https://www.onet.pl/", 3000);
+      let q = await openPage(c, "https://www.onet.pl/", 3000);
+      for (let n = 0; n < 2 && q.st.req < ZASTEPCZA; n++) { await q.done(); await sleep(PRZERWA); q = await openPage(c, "https://www.onet.pl/", 3000); } // strona zastępcza: niczego nie sprawdza
       const r = { blocked: q.st.blocked, req: q.st.req, off: await evalIn(c, q.sessionId, "document.documentElement.hasAttribute('data-adk-off')"), licznik: await evalIn(c, sw, "(async()=>{const t=(await chrome.tabs.query({})).find(x=>/onet\\.pl/.test(x.url||''));return t?chrome.action.getBadgeText({tabId:t.id}):'?'})()") };
       await q.done(); console.log("onet.pl –", what, JSON.stringify(r));
-      if (r.req < 10) return;
+      if (r.req < ZASTEPCZA) { console.log("::warning::onet.pl – " + what + ": portal podał stronę zastępczą, nie sprawdzono"); return; }
       if (blockedWanted ? !r.blocked || r.off || !(+r.licznik > 0) : r.blocked || !r.off) fails.push("onet.pl – " + what + ": " + JSON.stringify(r));
     };
     const msg = (type, on) => evalIn(c, sw, "chrome.runtime.sendMessage({type:'" + type + "',host:'www.onet.pl',on:" + on + "})");
@@ -1347,13 +1369,11 @@ async function ffGate(dir, part = "") {
     }
     if (only("youtube")) fails.push(...(await ytRazem(c, dir, 9370)));
     if (only("plynnosc")) for (const u of ["https://www.wp.pl/", "https://www.onet.pl/", "https://www.interia.pl/"]) try { // okna zgód po przewinięciu
-      const q = await openPage(c, u, 2500);
-      for (let k = 0; k < 24; k++) { await c.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 800, y: 450, deltaX: 0, deltaY: 300 }, q.sessionId); await sleep(200); }
-      await sleep(1200);
-      const ov = await evalIn(c, q.sessionId, OVERLAY_PROBE), y = await evalIn(c, q.sessionId, "Math.round(scrollY)");
-      await q.done(); console.log("przewijanie", u, y, "okno:", ov);
-      if (ov) fails.push(u + ": po przewinięciu stronę zasłania okno: " + ov);
-      if (y < 1000) fails.push(u + ": strona się nie przewija (" + y + ")");
+      const r = await przewinTest(c, u);
+      if (r.zastepcza) { console.log("::warning::przewijanie " + u + ": portal podał stronę zastępczą – " + r.opis); continue; } // ile portali musi się udać: ci-wyniki.mjs
+      console.log("przewijanie", u, r.y, "okno:", r.ov);
+      if (r.ov) fails.push(u + ": po przewinięciu stronę zasłania okno: " + r.ov);
+      if (r.y < 1000) fails.push(u + ": strona się nie przewija (" + r.y + "; " + r.opis + ")");
     } catch (e) { console.log("przewijanie pominięte", u, e.message.slice(0, 100)); }
     if (process.env.FF_SHOT) { const s = await c.send("Page.captureScreenshot", {}, sw); fs.writeFileSync(process.env.FF_SHOT, Buffer.from(s.data, "base64")); }
     if (errs.size) { console.log("błędy skryptów wtyczki:\n   " + [...errs].join("\n   ")); fails.push("błędy skryptów wtyczki: " + [...errs].slice(0, 3).join(" | ")); }
