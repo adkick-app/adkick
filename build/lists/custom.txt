@@ -509,3 +509,17 @@ metro.co.uk##.editors-picks__mpu
 newsweek.com##[class*="_sponsorInsightsSection"]
 ! okno z ofertą abonamentu na cały ekran
 independent.co.uk###bfHomepagePopup
+! --- 3.60 (1.01.2027)
+! Filmweb na tablecie i w małym oknie: reklama na cały ekran z licznikiem, pod nią strona unieruchomiona (body.preventScroll). EasyList przepuszcza tam
+! serwer reklam, więc ukrywamy samą planszę. Zwykłe okna serwisu (logowanie) też używają preventScroll – odblokowujemy tylko, gdy plansza jest na stronie.
+filmweb.pl##[class*="faInterstitial"]
+filmweb.pl##body:has(> [class*="faInterstitial"]):style(overflow: auto !important; position: static !important)
+! okno z ofertą na cały ekran, które zasłania słownik
+diki.pl##.flippingPopupCover.closeableNotificationWrapper
+! puste pola po zablokowanych reklamach i kafel sponsorowany
+livescore.com##div:has(> [data-id="ads-hl"])
+livescore.com##div:has(> #gad-right-large-wrapper)
+livescore.com##div:has(> #gad-right-small-wrapper)
+ortograf.pl##.sky-rectangle
+ortograf.pl##.page-text-content > div:has(> script[src*="onnetwork.tv"])
+opracowania.pl##.article--block--col:has(.article-tag.starred:has-text(/^\s*Artykuł sponsorowany\s*$/i))
